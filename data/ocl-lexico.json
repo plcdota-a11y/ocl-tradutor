@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "organizacao": "Organização Carneniana de Línguas (OCL)",
+    "idioma": "Língua Lírica-Carneniana",
+    "versao_norma": "1.0.0",
+    "atualizado_em": "2026-12-11"
+  },
+  "gramatica": {
+    "ordem_frasal": "SVO",
+    "ordem_bloco_nominal": [
+      "possessivo",
+      "artigo",
+      "particula_tamanho",
+      "adjetivo",
+      "substantivo",
+      "honorificos",
+      "plural"
+    ],
+    "artigos": {
+      "masculino": { "singular": "Pe", "plural": "Ne" },
+      "feminino": { "singular": "Te", "plural": "Ne" },
+      "neutro": { "singular": "Ni", "plural": "Ni" }
+    },
+    "particulas": {
+      "negacao_verbal": "an",
+      "negacao_isolada": "Nia",
+      "diminutivo": "Ink",
+      "aumentativo": "Mö",
+      "vocativo": "Ha"
+    },
+    "tempos_verbais": {
+      "presente": "",
+      "passado": "em",
+      "futuro": "ra"
+    },
+    "plural_sufixo": "is",
+    "pronomes": {
+      "obliquo_sufixo": "i",
+      "companhia_prefixo": "Hena",
+      "tabela": [
+        { "pessoa": "1s", "sujeito": "Ana", "possessivo": "", "pt_sujeito": ["eu"] },
+        { "pessoa": "2s", "sujeito": "Ento", "possessivo": "", "pt_sujeito": ["tu", "você"] },
+        { "pessoa": "3sm", "sujeito": "Nof", "possessivo": "", "pt_sujeito": ["ele"] },
+        { "pessoa": "3sf", "sujeito": "Nas", "possessivo": "", "pt_sujeito": ["ela"] },
+        { "pessoa": "3sn", "sujeito": "Sen", "possessivo": "", "pt_sujeito": ["isso", "ele (neutro)", "ela (neutro)"] },
+        { "pessoa": "1p", "sujeito": "Anon", "possessivo": "", "pt_sujeito": ["nós"] },
+        { "pessoa": "3p", "sujeito": "Nae", "possessivo": "", "pt_sujeito": ["eles", "elas", "vocês"] }
+      ]
+    },
+    "honorificos": [
+      { "sufixo": "-ma", "funcao": "Afeto", "uso": "Família, amantes e amigos íntimos" },
+      { "sufixo": "-rê", "funcao": "Grandeza", "uso": "Reis, sumo sacerdotes e entidades mágicas (acima de -k)" },
+      { "sufixo": "-li", "funcao": "Diminutivo", "uso": "Crianças, animais de estimação ou tom brincalhão" },
+      { "sufixo": "-jo", "funcao": "Maestria", "uso": "Especialistas e mestres de um ofício" },
+      { "sufixo": "-nu", "funcao": "Desprezo", "uso": "Inimigos, prisioneiros ou tom rudemente educado" },
+      { "sufixo": "-k", "funcao": "Respeito", "uso": "Respeito formal padrão (equivalente a Sr.)" }
+    ],
+    "derivacoes": [
+      { "sufixo": "-to", "funcao": "Conceito ou estado" },
+      { "sufixo": "-na", "funcao": "Adjetivo descritivo" },
+      { "sufixo": "-jia", "funcao": "Agente ou profissão" },
+      { "sufixo": "-ia", "funcao": "Lugar ou objeto" }
+    ],
+    "fonetica": {
+      "iniciais_fortes_tonica_inicio": ["TR", "GE", "P", "S", "R", "Q"],
+      "vogais_fechadas_tonica_fim": ["I", "U"],
+      "diacriticos": [
+        { "nome": "Macron", "simbolo": "¯", "descricao": "Som longo e contínuo", "exemplos": ["Mōa", "Shēn"] },
+        { "nome": "Trema", "simbolo": "¨", "descricao": "Som gutural, vindo do fundo da garganta", "exemplos": ["Mö", "Sövi"] },
+        { "nome": "Grave", "simbolo": "`", "descricao": "Som curto, seco e rápido/decrescente", "exemplos": ["Vèli", "Kàzi"] },
+        { "nome": "Agudo", "simbolo": "´", "descricao": "Som ascendente e vibrante", "exemplos": ["Níra", "Rísh"] }
+      ]
+    }
+  },
+  "variacoes": [
+    {
+      "id": "padrao_ocl",
+      "nome": "Padrão OCL",
+      "descricao": "Norma oficial contemporânea estabelecida pela Organização Carneniana de Línguas."
+    },
+    {
+      "id": "lirico",
+      "nome": "Registro Lírico",
+      "descricao": "Variante poética e cerimonial com maior preservação de alongamentos vocálicos."
+    }
+  ],
+  "dicionario": [
+    {
+      "id": "sifa",
+      "lema": "Sifa",
+      "natureza": false,
+      "entradas": [
+        { "classe": "substantivo", "genero": "feminino", "pt": ["espada", "lâmina"] }
+      ],
+      "derivacoes": [
+        { "sufixo": "-jia", "forma": "Sifajia", "classe": "substantivo", "pt": ["espadachim"] },
+        { "sufixo": "-ia", "forma": "Sifaia", "classe": "substantivo", "pt": ["arsenal", "bainha"] }
+      ],
+      "variacoes": {
+        "lirico": { "forma": "Sīfa", "nota": "Forma alongada em cânticos e registros cerimoniais." }
+      }
+    },
+    {
+      "id": "naya",
+      "lema": "Naya",
+      "natureza": false,
+      "entradas": [
+        { "classe": "verbo", "pt": ["ver", "enxergar", "observar"] }
+      ],
+      "derivacoes": [
+        { "sufixo": "-to", "forma": "Nayato", "classe": "substantivo", "pt": ["visão", "observador"] }
+      ]
+    },
+    {
+      "id": "kruk",
+      "lema": "Kruk",
+      "natureza": false,
+      "entradas": [
+        { "classe": "substantivo", "genero": "masculino", "pt": ["monstro", "fera"] }
+      ]
+    },
+    {
+      "id": "uro",
+      "lema": "Uro",
+      "natureza": false,
+      "entradas": [
+        { "classe": "substantivo", "genero": "masculino", "pt": ["rei", "soberano"] }
+      ]
+    },
+    {
+      "id": "maia",
+      "lema": "Maia",
+      "natureza": false,
+      "entradas": [
+        { "classe": "substantivo", "genero": "neutro", "pt": ["[substantivo Maia - preencher]"] },
+        { "classe": "verbo", "pt": ["[verbo Maia - preencher]"] }
+      ]
+    },
+    {
+      "id": "saja",
+      "lema": "Saja",
+      "natureza": false,
+      "entradas": [
+        { "classe": "substantivo", "genero": "neutro", "pt": ["[substantivo Saja - preencher]"] },
+        { "classe": "verbo", "pt": ["[verbo Saja - preencher]"] }
+      ]
+    }
+  ]
+}

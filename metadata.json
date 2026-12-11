@@ -1,0 +1,6 @@
+{
+  "name": "Carnenian Language Organization",
+  "description": "Official portal and deterministic rule-based Lyric-Carnenian (LC) to Brazilian Portuguese (PT-BR) translation standard and normative repository of the Carnenian Language Organization (CLO).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
