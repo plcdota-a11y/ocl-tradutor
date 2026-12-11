@@ -383,60 +383,93 @@ function translatePtToLc(
           continue;
         }
 
-        // Portuguese definite/indefinite articles: trigger Nature Rule (Ni / Sen) when preceding nature noun!
+        // Artigos definidos e indefinidos do português -> Pe / Te / Ne / Ni / Un / Han
         if (['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas'].includes(lower)) {
           const nextWord = expanded[i + 1];
           const nextNoun = nextWord ? nounMap.get(nextWord.toLowerCase()) : undefined;
-          if (nextNoun?.entry.natureza) {
-            const natureMarker =
-              variation === 'lirico' || seenVerb ? 'Sen' : 'Ni';
-            const rules = ['Regra da Natureza: Neutro Ni/Sen'];
-            if (variation === 'lirico') rules.push('Variação: Registro Lírico (preferência por Sen)');
-            rules.forEach((r) => appliedRulesSet.add(r));
-            clauseOut.push(natureMarker);
-            analyzedTokens.push({
-              source: raw,
-              target: natureMarker,
-              lcForm: natureMarker,
-              slot: 'Partícula',
-              classe: 'Marcador Neutro',
-              rules,
-              honorificsApplied: [],
-              isPlural: false,
-              isNature: true,
-              phonetics: analyzeWordPhonetics(natureMarker),
-            });
-            continue;
+          const isIndef = ['um', 'uma', 'uns', 'umas'].includes(lower);
+          const isPl = ['os', 'as', 'uns', 'umas'].includes(lower);
+
+          let articleLc: string;
+          let classeLabel: string;
+          let rules: string[];
+          let isNature = false;
+
+          if (isIndef) {
+            articleLc = isPl ? 'Han' : 'Un';
+            classeLabel = 'Artigo Indefinido';
+            rules = [`Artigo indefinido OCL: ${articleLc}`];
+          } else if (nextNoun?.entry.natureza) {
+            articleLc = 'Ni';
+            classeLabel = 'Artigo Neutro';
+            rules = ['Regra da Natureza: Neutro Ni'];
+            isNature = true;
+          } else if (isPl) {
+            articleLc = 'Ne';
+            classeLabel = 'Artigo Definido';
+            rules = ['Artigo definido plural: Ne'];
+          } else {
+            const isFem = nextNoun?.entry.generoPt
+              ? nextNoun.entry.generoPt === 'f'
+              : lower === 'a';
+            articleLc = isFem ? 'Te' : 'Pe';
+            classeLabel = 'Artigo Definido';
+            rules = [`Artigo definido ${isFem ? 'feminino' : 'masculino'}: ${articleLc}`];
           }
-          // Non-nature nouns in LC omit gendered Portuguese articles per OCL normative compactness
-          appliedRulesSet.add('Elisão de artigo de gênero (LC é neutro)');
+
+          const finalArticle = matchCase(raw, articleLc.toLowerCase());
+          rules.forEach((r) => appliedRulesSet.add(r));
+          clauseOut.push(finalArticle);
+          analyzedTokens.push({
+            source: raw,
+            target: finalArticle,
+            lcForm: finalArticle,
+            slot: 'Partícula',
+            classe: classeLabel,
+            rules,
+            honorificsApplied: [],
+            isPlural: isPl,
+            isNature,
+            phonetics: analyzeWordPhonetics(finalArticle),
+          });
           continue;
         }
 
-        // Preposition "com" + noun -> prefixal Hena-
+        // Preposição "com" + pronome -> formas fundidas com Hena- (com substantivo, segue como preposição livre Hena)
         if (lower === 'com' && expanded[i + 1]) {
           const nextW = expanded[i + 1];
-          const nextNoun = nounMap.get(nextW.toLowerCase());
-          if (nextNoun) {
-            const varied = applyVariationToLC(nextNoun.entry.lc, nextNoun.entry, variation);
-            const suffixed = nextNoun.plural ? `${varied.form}-is` : varied.form;
-            const form = `Hena-${suffixed}`;
-            const rules = ['Partícula Companhia: Hena-'];
-            if (nextNoun.plural) rules.push('Plural nominal: -is');
-            if (varied.ruleTag) rules.push(varied.ruleTag);
+          const comPronomeMap: Record<string, string> = {
+            mim: 'Henani',
+            ti: 'Henanti',
+            voce: 'Henanti',
+            você: 'Henanti',
+            ele: 'Henanofi',
+            ela: 'Henanasi',
+            si: 'Henasui',
+            nos: 'Henanoni',
+            nós: 'Henanoni',
+            vos: 'Henauri',
+            vós: 'Henauri',
+            eles: 'Henanaei',
+            elas: 'Henanaei',
+          };
+          const fused = comPronomeMap[nextW.toLowerCase()];
+          if (fused) {
+            const finalForm = matchCase(raw, fused.toLowerCase());
+            const rules = ['Partícula Companhia: Hena- + pronome oblíquo'];
             rules.forEach((r) => appliedRulesSet.add(r));
-            clauseOut.push(form);
+            clauseOut.push(finalForm);
             analyzedTokens.push({
               source: `${raw} ${nextW}`,
-              target: form,
-              lcForm: form,
+              target: finalForm,
+              lcForm: finalForm,
               slot: seenVerb ? 'Objeto' : 'Modificador',
-              classe: 'Substantivo (Comitativo)',
+              classe: 'Pronome (Companhia)',
               rules,
               honorificsApplied: [],
-              isPlural: nextNoun.plural,
-              isNature: Boolean(nextNoun.entry.natureza),
-              phonetics: analyzeWordPhonetics(form),
+              isPlural: ['nos', 'nós', 'vos', 'vós', 'eles', 'elas'].includes(nextW.toLowerCase()),
+              isNature: false,
+              phonetics: analyzeWordPhonetics(finalForm),
             });
             i++;
             continue;
@@ -451,11 +484,14 @@ function translatePtToLc(
           let lcVerb = varied.form;
           const rules: string[] = ['Ordem SVO: Núcleo Verbal'];
           if (verbHit.tense === 'pass') {
-            lcVerb = `${lcVerb}em`;
+            lcVerb =
+              lcVerb.length > 2 && /a$/i.test(lcVerb)
+                ? `${lcVerb.slice(0, -1)}em`
+                : `${lcVerb}em`;
             rules.push('Tempo: Passado -em');
           } else if (verbHit.tense === 'fut') {
-            lcVerb = `${lcVerb}on`;
-            rules.push('Tempo: Futuro -on');
+            lcVerb = `${lcVerb}ra`;
+            rules.push('Tempo: Futuro -ra');
           } else {
             rules.push('Tempo: Presente absoluto');
           }
@@ -846,17 +882,18 @@ function translateLcToPt(
           }
         }
 
-        // Check verb tense suffixes (-em Past, -on Future)
+       // Check verb tense suffixes (-em Past, -ra Future)
         let detectedTense: 'pres' | 'pass' | 'fut' | null = null;
         let entry = lookupLC(rootCandidate);
         if (!entry && rootCandidate.length > 3 && /em$/i.test(rootCandidate)) {
-          const tryVerb = lookupLC(rootCandidate.slice(0, -2));
+          const stem = rootCandidate.slice(0, -2);
+          const tryVerb = lookupLC(stem) ?? lookupLC(`${stem}a`);
           if (tryVerb?.classe === 'verbo') {
             entry = tryVerb;
             detectedTense = 'pass';
           }
         }
-        if (!entry && rootCandidate.length > 3 && /on$/i.test(rootCandidate)) {
+        if (!entry && rootCandidate.length > 3 && /ra$/i.test(rootCandidate)) {
           const tryVerb = lookupLC(rootCandidate.slice(0, -2));
           if (tryVerb?.classe === 'verbo') {
             entry = tryVerb;
@@ -881,15 +918,27 @@ function translateLcToPt(
             seenVerb = true;
             slot = 'Verbo';
             const tense = detectedTense ?? 'pres';
-            // Choose 1sg if previous pronoun was rēna, 1pl if nōmin, else 3sg
-            const prevSource = i > 0 ? stripDiacritics(wordTokens[i - 1]) : '';
-            const personIdx = prevSource === 'rena' ? 0 : prevSource === 'nomin' ? 3 : 2;
+            // Escolhe a pessoa verbal conforme o pronome OCL anterior (ignora "an" intermediário)
+            let prevIdx = i - 1;
+            if (prevIdx > 0 && stripDiacritics(wordTokens[prevIdx]).toLowerCase() === 'an') {
+              prevIdx--;
+            }
+            const prevSource =
+              prevIdx >= 0 ? stripDiacritics(wordTokens[prevIdx]).toLowerCase() : '';
+            const personIdx =
+              prevSource === 'ana'
+                ? 0
+                : prevSource === 'anon'
+                  ? 3
+                  : prevSource === 'nae'
+                    ? 4
+                    : 2;
             targetWord = entry.ptFormas?.[tense]?.[personIdx] ?? entry.pt;
             rules.push(
               tense === 'pass'
                 ? 'Tempo: Passado -em'
                 : tense === 'fut'
-                  ? 'Tempo: Futuro -on'
+                  ? 'Tempo: Futuro -ra'
                   : 'Tempo: Presente absoluto',
             );
             rules.push('Desambiguação SVO (Verbo)');

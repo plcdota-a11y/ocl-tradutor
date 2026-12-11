@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ARQUIVO_ENTRADA = path.resolve("data/lexico-bruto.jsonl");
-const SAIDA_OCL = path.resolve("data/ocl-lexico.json");
-const SAIDA_PLANA = path.resolve("public/data/lexico-plano.json");
+const ARQUIVO_SAIDA = path.resolve("public/data/ocl-lexico.json");
+const BACKUP_MOCK = path.resolve("data/ocl-lexico-mock-backup.json");
 
 function nfc(texto) {
   return String(texto ?? "")
@@ -12,7 +12,7 @@ function nfc(texto) {
     .normalize("NFC");
 }
 
-function slugBase(texto) {
+function slug(texto) {
   return nfc(texto)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -21,77 +21,289 @@ function slugBase(texto) {
     .replace(/^-|-$/g, "");
 }
 
-function interpretarClasseEGenero(classeBruta) {
+function limparPtParaBusca(texto) {
+  return nfc(texto)
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/["""'!?]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function pluralizarPt(palavra) {
+  if (!palavra || palavra.includes(" ") || palavra.length < 2) return undefined;
+  const p = palavra.toLowerCase();
+  if (p.endsWith("s") || p.endsWith("x")) return p;
+  if (p.endsWith("ão")) return p.slice(0, -2) + "ões";
+  if (p.endsWith("m")) return p.slice(0, -1) + "ns";
+  if (p.endsWith("r") || p.endsWith("z")) return p + "es";
+  if (p.endsWith("al") || p.endsWith("el") || p.endsWith("ol") || p.endsWith("ul")) {
+    return p.slice(0, -1) + "is";
+  }
+  if (p.endsWith("il")) return p.slice(0, -1) + "s";
+  return p + "s";
+}
+
+function femininoPt(adjetivo) {
+  if (!adjetivo || adjetivo.includes(" ")) return undefined;
+  const a = adjetivo.toLowerCase();
+  if (a.endsWith("o") && a.length > 2) return a.slice(0, -1) + "a";
+  if (a.endsWith("ão") && a.length > 3) return a.slice(0, -2) + "ã";
+  return undefined;
+}
+
+function inferirGeneroPt(palavra, classeBruta) {
+  const c = classeBruta.toLowerCase();
+  if (c.includes("fem") && !c.includes("masc")) return "f";
+  if (c.includes("masc") && !c.includes("fem")) return "m";
+
+  const p = palavra.split(" ")[0].toLowerCase();
+  if (/(a|ção|são|dade|tude|gem|ice|ez)$/.test(p) && !/(dia|mapa|clima|tema|sistema|problema|poema|planeta|cometa|drama|idioma)$/.test(p)) {
+    return "f";
+  }
+  return "m";
+}
+
+const VERBOS_IRREGULARES = {
+  ser: {
+    pres: ["sou", "és", "é", "somos", "são"],
+    pass: ["fui", "foste", "foi", "fomos", "foram"],
+    fut: ["serei", "serás", "será", "seremos", "serão"]
+  },
+  estar: {
+    pres: ["estou", "estás", "está", "estamos", "estão"],
+    pass: ["estive", "estiveste", "esteve", "estivemos", "estiveram"],
+    fut: ["estarei", "estarás", "estará", "estaremos", "estarão"]
+  },
+  ter: {
+    pres: ["tenho", "tens", "tem", "temos", "têm"],
+    pass: ["tive", "tiveste", "teve", "tivemos", "tiveram"],
+    fut: ["terei", "terás", "terá", "teremos", "terão"]
+  },
+  ver: {
+    pres: ["vejo", "vês", "vê", "vemos", "veem"],
+    pass: ["vi", "viste", "viu", "vimos", "viram"],
+    fut: ["verei", "verás", "verá", "veremos", "verão"]
+  },
+  ir: {
+    pres: ["vou", "vais", "vai", "vamos", "vão"],
+    pass: ["fui", "foste", "foi", "fomos", "foram"],
+    fut: ["irei", "irás", "irá", "iremos", "irão"]
+  },
+  vir: {
+    pres: ["venho", "vens", "vem", "vimos", "vêm"],
+    pass: ["vim", "vieste", "veio", "viemos", "vieram"],
+    fut: ["virei", "virás", "virá", "viremos", "virão"]
+  },
+  fazer: {
+    pres: ["faço", "fazes", "faz", "fazemos", "fazem"],
+    pass: ["fiz", "fizeste", "fez", "fizemos", "fizeram"],
+    fut: ["farei", "farás", "fará", "faremos", "farão"]
+  },
+  dar: {
+    pres: ["dou", "dás", "dá", "damos", "dão"],
+    pass: ["dei", "deste", "deu", "demos", "deram"],
+    fut: ["darei", "darás", "dará", "daremos", "darão"]
+  },
+  dizer: {
+    pres: ["digo", "dizes", "diz", "dizemos", "dizem"],
+    pass: ["disse", "disseste", "disse", "dissemos", "disseram"],
+    fut: ["direi", "dirás", "dirá", "diremos", "dirão"]
+  },
+  saber: {
+    pres: ["sei", "sabes", "sabe", "sabemos", "sabem"],
+    pass: ["soube", "soubeste", "soube", "soubemos", "souberam"],
+    fut: ["saberei", "saberás", "saberá", "saberemos", "saberão"]
+  },
+  querer: {
+    pres: ["quero", "queres", "quer", "queremos", "querem"],
+    pass: ["quis", "quiseste", "quis", "quisemos", "quiseram"],
+    fut: ["quererei", "quererás", "quererá", "quereremos", "quererão"]
+  },
+  ouvir: {
+    pres: ["ouço", "ouves", "ouve", "ouvimos", "ouvem"],
+    pass: ["ouvi", "ouviste", "ouviu", "ouvimos", "ouviram"],
+    fut: ["ouvirei", "ouvirás", "ouvirá", "ouviremos", "ouvirão"]
+  },
+  cair: {
+    pres: ["caio", "cais", "cai", "caímos", "caem"],
+    pass: ["caí", "caíste", "caiu", "caímos", "caíram"],
+    fut: ["cairei", "cairás", "cairá", "cairemos", "cairão"]
+  },
+  ler: {
+    pres: ["leio", "lês", "lê", "lemos", "leem"],
+    pass: ["li", "leste", "leu", "lemos", "leram"],
+    fut: ["lerei", "lerás", "lerá", "leremos", "lerão"]
+  },
+  dormir: {
+    pres: ["durmo", "dormes", "dorme", "dormimos", "dormem"],
+    pass: ["dormi", "dormiste", "dormiu", "dormimos", "dormiram"],
+    fut: ["dormirei", "dormirás", "dormirá", "dormiremos", "dormirão"]
+  },
+  pedir: {
+    pres: ["peço", "pedes", "pede", "pedimos", "pedem"],
+    pass: ["pedi", "pediste", "pediu", "pedimos", "pediram"],
+    fut: ["pedirei", "pedirás", "pedirá", "pediremos", "pedirão"]
+  },
+  perder: {
+    pres: ["perco", "perdes", "perde", "perdemos", "perdem"],
+    pass: ["perdi", "perdeste", "perdeu", "perdemos", "perderam"],
+    fut: ["perderei", "perderás", "perderá", "perderemos", "perderão"]
+  },
+  trazer: {
+    pres: ["trago", "trazes", "traz", "trazemos", "trazem"],
+    pass: ["trouxe", "trouxeste", "trouxe", "trouxemos", "trouxeram"],
+    fut: ["trarei", "trarás", "trará", "traremos", "trarão"]
+  },
+  poder: {
+    pres: ["posso", "podes", "pode", "podemos", "podem"],
+    pass: ["pude", "pudeste", "pôde", "pudemos", "puderam"],
+    fut: ["poderei", "poderás", "poderá", "poderemos", "poderão"]
+  },
+  construir: {
+    pres: ["construo", "constróis", "constrói", "construímos", "constroem"],
+    pass: ["construí", "construíste", "construiu", "construímos", "construíram"],
+    fut: ["construirei", "construirás", "construirá", "construiremos", "construirão"]
+  },
+  fugir: {
+    pres: ["fujo", "foges", "foge", "fugimos", "fogem"],
+    pass: ["fugi", "fugiste", "fugiu", "fugimos", "fugiram"],
+    fut: ["fugirei", "fugirás", "fugirá", "fugiremos", "fugirão"]
+  },
+  servir: {
+    pres: ["sirvo", "serves", "serve", "servimos", "servem"],
+    pass: ["servi", "serviste", "serviu", "servimos", "serviram"],
+    fut: ["servirei", "servirás", "servirá", "serviremos", "servirão"]
+  },
+  mentir: {
+    pres: ["minto", "mentes", "mente", "mentimos", "mentem"],
+    pass: ["menti", "mentiste", "mentiu", "mentimos", "mentiram"],
+    fut: ["mentirei", "mentirás", "mentirá", "mentiremos", "mentirão"]
+  },
+  seguir: {
+    pres: ["sigo", "segues", "segue", "seguimos", "seguem"],
+    pass: ["segui", "seguiste", "seguiu", "seguimos", "seguiram"],
+    fut: ["seguirei", "seguirás", "seguirá", "seguiremos", "seguirão"]
+  }
+};
+
+function conjugarVerboPt(infinitivoBruto) {
+  const verbo = infinitivoBruto.replace(/-se$/, "").trim().toLowerCase();
+  if (!verbo || verbo.includes(" ")) return undefined;
+  if (VERBOS_IRREGULARES[verbo]) return VERBOS_IRREGULARES[verbo];
+
+  if (verbo.endsWith("ar") && verbo.length > 2) {
+    const r = verbo.slice(0, -2);
+    let p1 = r + "ei";
+    if (verbo.endsWith("car")) p1 = r.slice(0, -1) + "quei";
+    else if (verbo.endsWith("gar")) p1 = r + "uei";
+    else if (verbo.endsWith("çar")) p1 = r.slice(0, -1) + "cei";
+    return {
+      pres: [r + "o", r + "as", r + "a", r + "amos", r + "am"],
+      pass: [p1, r + "aste", r + "ou", r + "amos", r + "aram"],
+      fut: [verbo + "ei", verbo + "ás", verbo + "á", verbo + "emos", verbo + "ão"]
+    };
+  }
+
+  if (verbo.endsWith("er") && verbo.length > 2) {
+    const r = verbo.slice(0, -2);
+    let pres1 = r + "o";
+    if (verbo.endsWith("cer")) pres1 = r.slice(0, -1) + "ço";
+    else if (verbo.endsWith("ger")) pres1 = r.slice(0, -1) + "jo";
+    return {
+      pres: [pres1, r + "es", r + "e", r + "emos", r + "em"],
+      pass: [r + "i", r + "este", r + "eu", r + "emos", r + "eram"],
+      fut: [verbo + "ei", verbo + "ás", verbo + "á", verbo + "emos", verbo + "ão"]
+    };
+  }
+
+  if (verbo.endsWith("ir") && verbo.length > 2) {
+    const r = verbo.slice(0, -2);
+    return {
+      pres: [r + "o", r + "es", r + "e", r + "imos", r + "em"],
+      pass: [r + "i", r + "iste", r + "iu", r + "imos", r + "iram"],
+      fut: [verbo + "ei", verbo + "ás", verbo + "á", verbo + "emos", verbo + "ão"]
+    };
+  }
+
+  return undefined;
+}
+
+function mapearClassesOcl(classeBruta) {
   const c = nfc(classeBruta).toLowerCase();
+  const resultado = [];
 
-  let genero;
-  if (c.includes("neutro")) genero = "neutro";
-  else if (c.includes("masc/fem") || c.includes("comum")) genero = "comum";
-  else if (c.includes("masc")) genero = "masculino";
-  else if (c.includes("fem")) genero = "feminino";
-
-  const classes = [];
-  if (c.includes("holopfrase") || c.includes("holofrase")) classes.push("holofrase");
-  else if (c.includes("artigo")) classes.push("artigo");
-  else if (c.includes("possessivo")) classes.push("possessivo");
-  else if (c.includes("pron.") || c.includes("pronome")) classes.push("pronome");
-  else if (c.includes("interjei")) classes.push("interjeicao");
-  else if (c.includes("exclama")) classes.push("exclamacao");
-  else if (c.includes("vocativo")) classes.push("vocativo");
-  else if (c.includes("sufixo")) classes.push("sufixo");
-  else if (c.includes("numeral")) classes.push("numeral");
-  else if (c.includes("nega")) classes.push("negacao");
-  else if (c.includes("locu")) classes.push("locucao");
-  else if (c.includes("express")) classes.push("expressao");
-  else if (c.includes("título") || c.includes("titulo")) classes.push("titulo");
-  else if (c.includes("dire")) classes.push("direcao");
-  else {
-    if (c.includes("verbo")) classes.push("verbo");
-    if (c.includes("subst") || c.includes("subs.")) classes.push("substantivo");
-    if (c.includes("adj")) classes.push("adjetivo");
-    if (c.includes("adv")) classes.push("adverbio");
-    if (c.includes("prep")) classes.push("preposicao");
-    if (c.includes("conj")) classes.push("conjuncao");
+  if (c.includes("verbo")) resultado.push("verbo");
+  if (c.includes("subst") || c.includes("subs.") || c.includes("título") || c.includes("titulo") || c.includes("numeral") || c.includes("dire")) {
+    resultado.push("substantivo");
+  }
+  if (c.includes("adj")) resultado.push("adjetivo");
+  if (c.includes("adv")) resultado.push("adverbio");
+  if (c.includes("prep") || c.includes("locu")) resultado.push("preposicao");
+  if (c.includes("conj")) resultado.push("conjuncao");
+  if (c.includes("pron") || c.includes("possessivo")) resultado.push("pronome");
+  if (
+    c.includes("artigo") ||
+    c.includes("nega") ||
+    c.includes("vocativo") ||
+    c.includes("sufixo") ||
+    c.includes("interjei") ||
+    c.includes("exclama") ||
+    c.includes("holopfrase") ||
+    c.includes("express")
+  ) {
+    resultado.push("particula");
   }
 
-  if (classes.length === 0) {
-    if (genero) classes.push("pronome");
-    else classes.push("outro");
+  if (resultado.length === 0) {
+    if (c === "masc." || c === "fem." || c === "neutro") resultado.push("pronome");
+    else resultado.push("substantivo");
   }
 
-  return { classes, genero };
+  return [...new Set(resultado)];
 }
 
 const PADRAO_NATUREZA =
-  /\b(lobo|cavalo|peixe|cobra|serpente|leão|gato|cão|bezerro|gado|pássaro|passaro|urso|raposa|águia|falcão|dragão|rato|roedor|inseto|aranha|formiga|sapo|rã|porco|javali|cervo|veado|corvo|chacal|baleia|pantera|unicórnio|coruja|escorpião|fênix|hipocampo|manticora|leviatã|flor|árvore|folha|raiz|arbusto|moita|espinho|musgo|semente|cogumelo|erva|trigo|maçã|cipó|hera|samambaia|trepadeira|cacto|pétala|lírio|rosa|gengibre|pau-brasil|ébano|lótus|vitória-régia|cevada|cebola|alho|feijão|fruta|tâmara)\b/i;
+  /\b(lobo|cavalo|peixe|cobra|serpente|leão|gato|cão|bezerro|gado|pássaro|passaro|urso|raposa|águia|falcão|dragão|rato|roedor|inseto|aranha|formiga|sapo|rã|porco|javali|cervo|veado|corvo|chacal|baleia|pantera|unicórnio|coruja|escorpião|fênix|hipocampo|manticora|leviatã|flor|árvore|folha|raiz|arbusto|moita|espinho|musgo|semente|cogumelo|erva|trigo|maçã|cipó|hera|samambaia|trepadeira|cacto|pétala|lírio|rosa|gengibre|pau-brasil|ébano|lótus|vitória-régia|cevada|cebola|alho|feijão|fruta|tâmara|água|mar|rio|chuva|vento|nuvem|pedra|rocha|luz|escuridão|trevas|terra|solo|lama|fumaça|gelo|pó|poeira|neve|tempestade|brisa|trovão|raio|vulcão|pântano|lago|ilha|caverna|praia|areia|deserto|vale|floresta|selva|bosque|estrela|lua|sol|céu)\b/i;
 
-function ehFaunaOuFlora(lc, ptTexto, classes) {
-  if (!classes.includes("substantivo")) return false;
-  return PADRAO_NATUREZA.test(ptTexto);
+function classificarDominio(classeBruta, ptTexto, ehNatureza) {
+  if (ehNatureza) return "Natureza & Fauna/Flora";
+  const c = classeBruta.toLowerCase();
+  if (c.includes("título") || c.includes("titulo")) return "Títulos & Nobreza";
+  if (c.includes("numeral")) return "Numerais";
+  if (c.includes("holopfrase")) return "Holofrases";
+  if (c.includes("verbo")) return "Ações & Verbos";
+  if (c.includes("adj")) return "Qualidades";
+  if (c.includes("pron") || c.includes("possessivo")) return "Pronomes";
+  if (/\b(espada|escudo|lança|arco|flecha|armadura|batalha|guerra|soldado|guerreiro|cerco|inimigo)\b/i.test(ptTexto)) {
+    return "Guerra & Armas";
+  }
+  if (/\b(magia|mago|feitiço|maldição|mana|deus|deusa|templo|sagrado|divino|alma|espírito|profecia)\b/i.test(ptTexto)) {
+    return "Magia & Sagrado";
+  }
+  return "Léxico Geral OCL";
 }
 
-function dividirTraducoes(ptBruto, classes) {
-  const limpo = nfc(ptBruto);
-  if (classes.includes("holofrase")) return [limpo];
-  return limpo
-    .split(/\s*\/\s*/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+// 1. Fazer backup do mock original uma única vez
+if (fs.existsSync(ARQUIVO_SAIDA) && !fs.existsSync(BACKUP_MOCK)) {
+  fs.mkdirSync(path.dirname(BACKUP_MOCK), { recursive: true });
+  fs.copyFileSync(ARQUIVO_SAIDA, BACKUP_MOCK);
 }
 
-// 1. Ler e fazer parse de todas as linhas do JSONL bruto
+// 2. Ler o JSONL bruto
 const linhas = fs.readFileSync(ARQUIVO_ENTRADA, "utf8").split(/\r?\n/);
 const registros = [];
 const avisos = [];
 
 for (let i = 0; i < linhas.length; i++) {
-let linha = linhas[i].replace(/^\uFEFF/, "").trim().replace(/,\s*$/, "");  if (!linha) continue;
+  const linha = linhas[i].replace(/^\uFEFF/, "").trim().replace(/,\s*$/, "");
+  if (!linha) continue;
 
   let obj;
   try {
     obj = JSON.parse(linha);
-  } catch (err) {
-    avisos.push(`Linha ${i + 1} ignorada (JSON inválido): ${linha.slice(0, 60)}`);
+  } catch {
+    avisos.push(`Linha ${i + 1} ignorada (JSON inválido).`);
     continue;
   }
 
@@ -104,7 +316,7 @@ let linha = linhas[i].replace(/^\uFEFF/, "").trim().replace(/,\s*$/, "");  if (!
   registros.push({ lc, pt, classe, nota });
 }
 
-// 2. Corrigir desalinhamento das notas nas últimas 10 linhas (Aluro -> Shibana)
+// 3. Corrigir notas deslocadas nas últimas 10 linhas (Aluro -> Shibana)
 const idxAluro = registros.findIndex(
   (r) => r.lc === "Aluro" && r.nota.includes("terminação feminina -ra")
 );
@@ -113,10 +325,10 @@ if (idxAluro !== -1 && registros[idxAluro + 9]?.lc === "Shibana") {
     registros[k].nota = registros[k - 1].nota;
   }
   registros[idxAluro].nota = "";
-  avisos.push("Corrigido automaticamente o desalinhamento de notas de Aluro até Shibana.");
+  avisos.push("Corrigido desalinhamento de notas de Aluro até Shibana.");
 }
 
-// 3. Corrigir inconsistências pontuais conhecidas da planilha
+// 4. Correções pontuais conhecidas
 for (const r of registros) {
   if (r.lc === "Irmão/soldado") {
     r.lc = "Sona";
@@ -124,187 +336,240 @@ for (const r of registros) {
   }
   if (r.lc === "Sho" && r.pt === "1") {
     r.pt = "1000";
-    avisos.push('Corrigido numeral "Sho": 1 -> "1000" (confira se era mil).');
+    avisos.push('Corrigido numeral "Sho": 1 -> "1000".');
   }
   if (r.lc === "Ter saudade") {
-    avisos.push('Revisão manual necessária: entrada "Ter saudade" está sem o lema em LC.');
+    avisos.push('Atenção: "Ter saudade" ainda está sem lema em LC no arquivo bruto.');
   }
 }
 
-// 4. Agrupar homônimos e mesclar entradas duplicadas preservando diacríticos
-const mapa = new Map();
+// 5. Converter para o array `lexico` no formato exato esperado pelo site
+const lexico = [];
+const vistos = new Set();
 const idsUsados = new Set();
-let totalNatureza = 0;
 
-for (const r of registros) {
-  const chave = r.lc.toLowerCase(); // preserva diacríticos (ex.: Tika != Tìka)
-  const { classes, genero: generoOriginal } = interpretarClasseEGenero(r.classe);
-  const natureza = ehFaunaOuFlora(r.lc, r.pt, classes);
-  if (natureza) totalNatureza++;
-
-  const generoFinal = natureza ? "neutro" : generoOriginal;
-  const traducoes = dividirTraducoes(r.pt, classes);
-
-  if (!mapa.has(chave)) {
-    let id = slugBase(r.lc) || "termo";
-    let contador = 2;
-    while (idsUsados.has(id)) {
-      id = `${slugBase(r.lc)}-${contador++}`;
-    }
-    idsUsados.add(id);
-
-    mapa.set(chave, {
-      id,
-      lema: r.lc,
-      natureza,
-      entradas: [],
-      notas: []
-    });
-  }
-
-  const item = mapa.get(chave);
-  if (natureza) item.natureza = true;
-
-  for (const cls of classes) {
-    const existente = item.entradas.find(
-      (e) => e.classe === cls && e.genero === (cls === "substantivo" ? generoFinal : e.genero)
-    );
-    if (existente) {
-      for (const t of traducoes) {
-        if (!existente.pt.includes(t)) existente.pt.push(t);
-      }
-    } else {
-      const novaEntrada = { classe: cls, pt: [...traducoes] };
-      if (generoFinal && (cls === "substantivo" || cls === "artigo" || cls === "pronome")) {
-        novaEntrada.genero = generoFinal;
-      }
-      item.entradas.push(novaEntrada);
-    }
-  }
-
-  if (r.nota && r.nota !== "-" && !item.notas.includes(r.nota)) {
-    item.notas.push(r.nota);
-  }
-}
-
-const dicionario = Array.from(mapa.values()).map((item) => {
-  const saida = {
-    id: item.id,
-    lema: item.lema,
-    natureza: item.natureza,
-    entradas: item.entradas
-  };
-  if (item.notas.length > 0) saida.nota = item.notas.join(" | ");
-  return saida;
-});
-
-// 5. Montar o JSON oficial completo da OCL com gramática real preenchida
-const oclLexico = {
-  meta: {
-    organizacao: "Organização Carneniana de Línguas (OCL)",
-    idioma: "Língua Lírica-Carneniana",
-    versao_norma: "1.1.0",
-    atualizado_em: new Date().toISOString().slice(0, 10),
-    total_lemas: dicionario.length
-  },
-  gramatica: {
-    ordem_frasal: "SVO",
-    ordem_bloco_nominal: [
-      "possessivo",
-      "artigo",
-      "particula_tamanho",
-      "adjetivo",
-      "substantivo",
-      "honorificos",
-      "plural"
-    ],
-    artigos: {
-      masculino: { singular: "Pe", plural: "Ne" },
-      feminino: { singular: "Te", plural: "Ne" },
-      neutro: { singular: "Ni", plural: "Ni" },
-      indefinidos: { singular: "Un", plural: "Han" }
-    },
-    particulas: {
-      negacao_verbal: "an",
-      negacao_isolada: "Nia",
-      diminutivo: "Ink",
-      aumentativo: "Mö",
-      vocativo: "Ha"
-    },
-    tempos_verbais: { presente: "", passado: "em", futuro: "ra" },
-    plural_sufixo: "is",
-    pronomes: {
-      obliquo_sufixo: "i",
-      companhia_prefixo: "Hena",
-      tabela: [
-        { pessoa: "1s", sujeito: "Ana", possessivo: "Pa", obliquo: "Ani", companhia: "Henani", pt_sujeito: ["eu"] },
-        { pessoa: "2s", sujeito: "Ento", possessivo: "Peka", obliquo: "Enti", companhia: "Henanti", pt_sujeito: ["tu", "você"] },
-        { pessoa: "3sm", sujeito: "Nof", possessivo: "Pefa", obliquo: "None", companhia: "Henanofi", pt_sujeito: ["ele"] },
-        { pessoa: "3sf", sujeito: "Nas", possessivo: "Pesa", obliquo: "Nasi", companhia: "Henanasi", pt_sujeito: ["ela"] },
-        { pessoa: "3sn", sujeito: "Sen", possessivo: "Pefa", obliquo: "Sui", companhia: "Henasui", pt_sujeito: ["isso", "elu"] },
-        { pessoa: "1p", sujeito: "Anon", possessivo: "Pena", obliquo: "Anoni", companhia: "Henanoni", pt_sujeito: ["nós"] },
-        { pessoa: "2p", sujeito: "Nae", possessivo: "Pura", obliquo: "Uri", companhia: "Henauri", pt_sujeito: ["vós", "vocês"] },
-        { pessoa: "3p", sujeito: "Nae", possessivo: "Pau", obliquo: "Naei", companhia: "Henanaei", pt_sujeito: ["eles", "elas"] }
-      ]
-    },
-    honorificos: [
-      { sufixo: "-ma", funcao: "Afeto", uso: "Família, amantes e amigos íntimos" },
-      { sufixo: "-rê", funcao: "Grandeza", uso: "Reis, sumo sacerdotes e entidades mágicas (acima de -k)" },
-      { sufixo: "-li", funcao: "Diminutivo", uso: "Crianças, animais de estimação ou tom brincalhão" },
-      { sufixo: "-jo", funcao: "Maestria", uso: "Especialistas e mestres de um ofício" },
-      { sufixo: "-nu", funcao: "Desprezo", uso: "Inimigos, prisioneiros ou tom rudemente educado" },
-      { sufixo: "-k", funcao: "Respeito", uso: "Respeito formal padrão (equivalente a Sr.)" }
-    ],
-    derivacoes: [
-      { sufixo: "-to", funcao: "Conceito ou estado" },
-      { sufixo: "-na", funcao: "Adjetivo descritivo" },
-      { sufixo: "-jia", funcao: "Agente ou profissão" },
-      { sufixo: "-ia", funcao: "Lugar ou objeto" }
-    ],
-    fonetica: {
-      iniciais_fortes_tonica_inicio: ["TR", "GE", "P", "S", "R", "Q"],
-      vogais_fechadas_tonica_fim: ["I", "U"],
-      diacriticos: [
-        { nome: "Macron", simbolo: "¯", descricao: "Som longo e contínuo", exemplos: ["Mōa", "Shēn"] },
-        { nome: "Trema", simbolo: "¨", descricao: "Som gutural, vindo do fundo da garganta", exemplos: ["Mö", "Sövi"] },
-        { nome: "Grave", simbolo: "`", descricao: "Som curto, seco e rápido/decrescente", exemplos: ["Vèli", "Kàzi"] },
-        { nome: "Agudo", simbolo: "´", descricao: "Som ascendente e vibrante", exemplos: ["Níra", "Rísh"] }
-      ]
-    }
-  },
-  variacoes: [
-    { id: "padrao_ocl", nome: "Padrão OCL", descricao: "Norma oficial contemporânea estabelecida pela OCL." },
-    { id: "lirico", nome: "Registro Lírico", descricao: "Variante poética e cerimonial." }
-  ],
-  dicionario
+const PREFIXO_ID = {
+  pronome: "p",
+  substantivo: "n",
+  verbo: "v",
+  adjetivo: "a",
+  preposicao: "f",
+  particula: "f",
+  conjuncao: "f",
+  adverbio: "f"
 };
 
-// 6. Gerar também uma versão plana (array simples) em public/data/
-const listaPlana = dicionario.flatMap((item) =>
-  item.entradas.map((e) => ({
-    id: item.id,
-    lc: item.lema,
-    pt: e.pt.join(" / "),
-    classe: e.classe,
-    genero: e.genero ?? null,
-    natureza: item.natureza,
-    nota: item.nota ?? ""
-  }))
-);
+for (const r of registros) {
+  // Pular sufixos honoríficos (já ficam no bloco `honorificos`)
+  if (r.classe.toLowerCase().includes("sufixo") && r.lc.startsWith("-")) continue;
 
-fs.mkdirSync(path.dirname(SAIDA_OCL), { recursive: true });
-fs.mkdirSync(path.dirname(SAIDA_PLANA), { recursive: true });
-fs.writeFileSync(SAIDA_OCL, JSON.stringify(oclLexico, null, 2), "utf8");
-fs.writeFileSync(SAIDA_PLANA, JSON.stringify(listaPlana, null, 2), "utf8");
+  const classes = mapearClassesOcl(r.classe);
+  const ehHolofrase = r.classe.toLowerCase().includes("holopfrase");
+  const significadosBrutos = ehHolofrase
+    ? [r.pt]
+    : r.pt.split(/\s*\/\s*/).map((s) => s.trim()).filter(Boolean);
 
-const homonimos = dicionario.filter((d) => d.entradas.length > 1).length;
-console.log("✔ Conversão concluída!");
-console.log(`- Linhas lidas: ${registros.length}`);
-console.log(`- Lemas únicos gerados: ${dicionario.length}`);
-console.log(`- Homônimos agrupados (múltiplas classes): ${homonimos}`);
-console.log(`- Itens marcados na Regra da Natureza (Neutro): ${totalNatureza}`);
-console.log(`- Arquivos gerados:\n  1) ${SAIDA_OCL}\n  2) ${SAIDA_PLANA}`);
+  for (const classe of classes) {
+    for (const sigBruto of significadosBrutos) {
+      const ptLimpo = limparPtParaBusca(sigBruto);
+      if (!ptLimpo) continue;
+
+      const chaveUnica = `${classe}|${ptLimpo}|${r.lc.toLowerCase()}`;
+      if (vistos.has(chaveUnica)) continue;
+      vistos.add(chaveUnica);
+
+      const prefixo = PREFIXO_ID[classe] ?? "x";
+      let id = `${prefixo}-${slug(ptLimpo) || slug(r.lc)}`;
+      let cont = 2;
+      while (idsUsados.has(id)) {
+        id = `${prefixo}-${slug(ptLimpo) || slug(r.lc)}-${cont++}`;
+      }
+      idsUsados.add(id);
+
+      const ehNeutroPlanilha = r.classe.toLowerCase().includes("neutro");
+      const natureza =
+        classe === "substantivo" && (ehNeutroPlanilha || PADRAO_NATUREZA.test(sigBruto));
+
+      const item = {
+        id,
+        pt: ptLimpo,
+        lc: r.lc,
+        classe
+      };
+
+      if (classe === "substantivo") {
+        const pl = pluralizarPt(ptLimpo);
+        if (pl && pl !== ptLimpo) item.ptPl = pl;
+        item.generoPt = inferirGeneroPt(ptLimpo, r.classe);
+        item.natureza = natureza;
+      } else if (classe === "pronome") {
+        item.natureza = ehNeutroPlanilha;
+      } else if (classe === "verbo") {
+        const formas = conjugarVerboPt(ptLimpo);
+        if (formas) item.ptFormas = formas;
+      } else if (classe === "adjetivo") {
+        const fem = femininoPt(ptLimpo);
+        if (fem) item.ptFem = fem;
+      }
+
+      item.dominio = classificarDominio(r.classe, sigBruto, natureza);
+
+      const partesNota = [];
+      if (sigBruto.includes("(")) partesNota.push(sigBruto);
+      if (r.nota && r.nota !== "-") partesNota.push(r.nota);
+      if (partesNota.length > 0) item.notas = partesNota.join(" — ");
+
+      lexico.push(item);
+    }
+  }
+}
+
+// 6. Montar o JSON completo no schema exato do portal OCL
+const saidaFinal = {
+  meta: {
+    instituicao: "OCL — Organização Carneniana de Línguas",
+    lingua: "Língua Lírica-Carneniana (LC)",
+    normaBadge: "Norma v1.1 · JSON",
+    versao: "1.1.0",
+    atualizadoEm: new Date().toISOString().slice(0, 10),
+    repositorioUrl: "https://github.com/plcdota-a11y/ocl-tradutor",
+    caminhoArquivo: "/data/ocl-lexico.json",
+    licenca: "Domínio Normativo Aberto OCL"
+  },
+  variacoes: [
+    {
+      id: "padrao",
+      nome: "Padrão OCL",
+      codigo: "LC-STD",
+      resumo: "Norma oficial da academia: ordem SVO rigorosa, diacríticos canônicos e marcadores neutros Ni/Sen.",
+      traco: "Preserva a grafia normativa completa e a marcação explícita de tempo absoluto (-em / -ra)."
+    },
+    {
+      id: "lirico",
+      nome: "Registro Lírico",
+      codigo: "LC-LIR",
+      resumo: "Variante poética e cantada com alongamento por mácron e uso expressivo do léxico cerimonial.",
+      traco: "Destaca vogais longas (ā, ē, ō) e construções solenes com o vocativo Ha."
+    },
+    {
+      id: "arcaico",
+      nome: "Variante Arcaica",
+      codigo: "LC-ARC",
+      resumo: "Registro histórico dos códices clássicos, preservando tremas guturais e fórmulas cerimoniais.",
+      traco: "Mantém articulações guturais com trema (ä, ë, ö) e sufixação honorífica intensificada."
+    }
+  ],
+  honorificos: [
+    {
+      sufixo: "-ma",
+      rotulo: "Afeto",
+      descricao: "Família, amantes e amigos íntimos."
+    },
+    {
+      sufixo: "-rê",
+      rotulo: "Grandeza",
+      descricao: "Reis, sumo sacerdotes e entidades mágicas (acima de -k)."
+    },
+    {
+      sufixo: "-li",
+      rotulo: "Diminutivo",
+      descricao: "Crianças, animais de estimação ou tom brincalhão."
+    },
+    {
+      sufixo: "-jo",
+      rotulo: "Maestria",
+      descricao: "Especialistas e mestres de um ofício."
+    },
+    {
+      sufixo: "-nu",
+      rotulo: "Desprezo",
+      descricao: "Inimigos, prisioneiros ou tom rudemente educado."
+    },
+    {
+      sufixo: "-k",
+      rotulo: "Respeito",
+      descricao: "Respeito formal padrão (equivalente a Sr.)."
+    }
+  ],
+  particulas: [
+    {
+      forma: "an",
+      rotulo: "Negação verbal",
+      posicao: "pré-verbal",
+      exemplo: "an naya",
+      descricao: "Partícula independente colocada obrigatoriamente antes do verbo principal."
+    },
+    {
+      forma: "Nia",
+      rotulo: "Negação isolada",
+      posicao: "independente",
+      exemplo: "Nia.",
+      descricao: "Resposta negativa isolada para perguntas (diferente de an)."
+    },
+    {
+      forma: "Ink",
+      rotulo: "Diminutivo",
+      posicao: "pré-nominal",
+      exemplo: "Ink sifa",
+      descricao: "Partícula independente colocada antes do substantivo."
+    },
+    {
+      forma: "Mö",
+      rotulo: "Aumentativo",
+      posicao: "pré-nominal",
+      exemplo: "Mö kruk",
+      descricao: "Partícula independente de grande proporção antes do substantivo."
+    },
+    {
+      forma: "Ha",
+      rotulo: "Vocativo",
+      posicao: "inicial",
+      exemplo: "Ha Uro-rê",
+      descricao: "Clamores, chamados e exclamações, equivalente a 'Ó' e 'Ô'."
+    },
+    {
+      forma: "Hena-",
+      rotulo: "Companhia",
+      posicao: "prefixo pronominal",
+      exemplo: "Henani",
+      descricao: "Funde-se diretamente ao pronome oblíquo (comigo, contigo, com ele)."
+    }
+  ],
+  exemplos: [
+    {
+      id: "ex-natureza-passado",
+      titulo: "Lobo e Água (Passado + Natureza)",
+      direcao: "pt-to-lc",
+      texto: "O lobo viu a água fria."
+    },
+    {
+      id: "ex-rei-espada",
+      titulo: "Rei e Espada (Passado + Noite)",
+      direcao: "pt-to-lc",
+      texto: "O rei protegeu a espada antiga na noite."
+    },
+    {
+      id: "ex-negacao-futuro",
+      titulo: "Negação e Futuro Absoluto",
+      direcao: "pt-to-lc",
+      texto: "Nós não esqueceremos a luz pura."
+    }
+  ],
+  lexico
+};
+
+fs.mkdirSync(path.dirname(ARQUIVO_SAIDA), { recursive: true });
+fs.writeFileSync(ARQUIVO_SAIDA, JSON.stringify(saidaFinal, null, 2), "utf8");
+
+// Remover arquivo antigo não utilizado pelo site, se existir
+const planoAntigo = path.resolve("public/data/lexico-plano.json");
+if (fs.existsSync(planoAntigo)) fs.unlinkSync(planoAntigo);
+
+console.log("✔ public/data/ocl-lexico.json atualizado com sucesso!");
+console.log(`- Linhas lidas da planilha: ${registros.length}`);
+console.log(`- Entradas pesquisáveis geradas em lexico: ${lexico.length}`);
+console.log(`- Backup do mock salvo em: ${BACKUP_MOCK}`);
 if (avisos.length > 0) {
-  console.log("\nAvisos e correções:");
+  console.log("\nAvisos:");
   avisos.forEach((a) => console.log(`  * ${a}`));
 }

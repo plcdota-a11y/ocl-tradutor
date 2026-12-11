@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "instituicao": "OCL — Organização Carneniana de Línguas",
+    "lingua": "Língua Lírica-Carneniana (LC)",
+    "normaBadge": "Norma v1.0 · JSON",
+    "versao": "1.0.4",
+    "atualizadoEm": "2026-12-11",
+    "repositorioUrl": "https://github.com/ocl-lingua/ocl-lexico",
+    "caminhoArquivo": "/data/ocl-lexico.json",
+    "licenca": "Domínio Normativo Aberto OCL"
+  },
+  "variacoes": [
+    {
+      "id": "padrao",
+      "nome": "Padrão OCL",
+      "codigo": "LC-STD",
+      "resumo": "Norma oficial da academia: ordem SVO rigorosa, diacríticos canônicos e marcadores neutros Ni/Sen.",
+      "traco": "Preserva a grafia normativa completa e a marcação explícita de tempo absoluto (-em / -on)."
+    },
+    {
+      "id": "lirico",
+      "nome": "Registro Lírico",
+      "codigo": "LC-LIR",
+      "resumo": "Variante poética e cantada com alongamento por mácron e preferência pelo marcador natural Sen.",
+      "traco": "Converte vogais tônicas abertas em vogais longas (ā, ē, ō) e prioriza a partícula estética Sen."
+    },
+    {
+      "id": "arcaico",
+      "nome": "Variante Arcaica",
+      "codigo": "LC-ARC",
+      "resumo": "Registro histórico dos códices clássicos, preservando tremas de hiato e vocativo cerimonial Ha.",
+      "traco": "Mantém encontros vocálicos com trema (ä, ë, ö) e sufixação formal intensificada."
+    },
+    {
+      "id": "coloquial",
+      "nome": "Coloquial",
+      "codigo": "LC-COL",
+      "resumo": "Uso cotidiano simplificado, com redução de diacríticos secundários e elisão suave.",
+      "traco": "Simplifica mácrons e acentos graves mantendo intactas a ordem SVO e a trava por honorífico."
+    }
+  ],
+  "honorificos": [
+    { "sufixo": "-ma", "rotulo": "Afeto", "descricao": "Ternura, vínculo familiar ou estima íntima." },
+    { "sufixo": "-rê", "rotulo": "Grandeza", "descricao": "Majestade, solenidade ou importância elevada." },
+    { "sufixo": "-li", "rotulo": "Diminutivo", "descricao": "Delicadeza, pequenez ou suavidade lírica." },
+    { "sufixo": "-jo", "rotulo": "Maestria", "descricao": "Reconhecimento de ofício, arte ou sabedoria." },
+    { "sufixo": "-nu", "rotulo": "Desprezo", "descricao": "Reprovação crítica, desdém ou distanciamento." },
+    { "sufixo": "-k", "rotulo": "Respeito", "descricao": "Reverência civil, formalidade ou tratamento cortês." }
+  ],
+  "particulas": [
+    { "forma": "an", "rotulo": "Negação", "posicao": "pré-verbal", "exemplo": "an kárin", "descricao": "Nega o núcleo verbal imediatamente posterior." },
+    { "forma": "Ink", "rotulo": "Diminutivo", "posicao": "pré-nominal", "exemplo": "Ink sõlva", "descricao": "Partícula analítica de atenuação ou pequenez." },
+    { "forma": "Mö", "rotulo": "Aumentativo", "posicao": "pré-nominal", "exemplo": "Mö trēva", "descricao": "Intensificador analítico de amplitude ou força." },
+    { "forma": "Ha", "rotulo": "Vocativo", "posicao": "inicial", "exemplo": "Ha pētra-rê", "descricao": "Invocação lírica ou chamamento solene." },
+    { "forma": "Hena-", "rotulo": "Companhia", "posicao": "prefixo", "exemplo": "Hena-sōra", "descricao": "Prefixo comitativo indicando acompanhamento ('com')." }
+  ],
+  "exemplos": [
+    {
+      "id": "ex-natureza-passado",
+      "titulo": "Estrela e Mar (Passado + Natureza)",
+      "direcao": "pt-to-lc",
+      "texto": "A estrela brilhou sobre o mar sereno."
+    },
+    {
+      "id": "ex-honorifico",
+      "titulo": "Mestre e Canção (Honorífico + Plural)",
+      "direcao": "pt-to-lc",
+      "texto": "O mestre cantou a canção antiga na noite."
+    },
+    {
+      "id": "ex-negacao-futuro",
+      "titulo": "Negação e Futuro Absoluto",
+      "direcao": "pt-to-lc",
+      "texto": "Nós não esqueceremos a luz pura."
+    },
+    {
+      "id": "ex-lc-direto",
+      "titulo": "Original em LC (Análise Fonética)",
+      "direcao": "lc-to-pt",
+      "texto": "Ha Ni sōlva-rê! Rēna trēvisem Sen gēra-ma-is."
+    }
+  ],
+  "lexico": [
+    { "id": "p-eu", "pt": "eu", "lc": "rēna", "classe": "pronome", "natureza": false, "notas": "1ª pessoa singular" },
+    { "id": "p-tu", "pt": "tu", "lc": "tūla", "classe": "pronome", "natureza": false, "notas": "2ª pessoa singular" },
+    { "id": "p-voce", "pt": "você", "lc": "tūla", "classe": "pronome", "natureza": false, "notas": "2ª pessoa singular (tratamento)" },
+    { "id": "p-ele", "pt": "ele", "lc": "sēru", "classe": "pronome", "natureza": false, "notas": "3ª pessoa singular" },
+    { "id": "p-ela", "pt": "ela", "lc": "sēra", "classe": "pronome", "natureza": false, "notas": "3ª pessoa singular" },
+    { "id": "p-nos", "pt": "nós", "lc": "nōmin", "classe": "pronome", "natureza": false, "notas": "1ª pessoa plural" },
+    { "id": "p-eles", "pt": "eles", "lc": "sēruis", "classe": "pronome", "natureza": false, "notas": "3ª pessoa plural" },
+    { "id": "p-elas", "pt": "elas", "lc": "sērais", "classe": "pronome", "natureza": false, "notas": "3ª pessoa plural" },
+
+    { "id": "n-estrela", "pt": "estrela", "ptPl": "estrelas", "lc": "sōlva", "lcLirico": "sōlvā", "lcArcaico": "söulva", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-mar", "pt": "mar", "ptPl": "mares", "lc": "gēra", "lcLirico": "gērā", "lcArcaico": "gëra", "classe": "substantivo", "generoPt": "m", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-luz", "pt": "luz", "ptPl": "luzes", "lc": "pēla", "lcLirico": "pēlā", "lcArcaico": "pëla", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-noite", "pt": "noite", "ptPl": "noites", "lc": "qēna", "lcLirico": "qēnā", "lcArcaico": "qëna", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-sol", "pt": "sol", "ptPl": "sóis", "lc": "sōr", "lcLirico": "sōrā", "lcArcaico": "sör", "classe": "substantivo", "generoPt": "m", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-lua", "pt": "lua", "ptPl": "luas", "lc": "lūna", "lcLirico": "lūnā", "lcArcaico": "lüna", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-vento", "pt": "vento", "ptPl": "ventos", "lc": "trēva", "lcLirico": "trēvā", "lcArcaico": "trëva", "classe": "substantivo", "generoPt": "m", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-rio", "pt": "rio", "ptPl": "rios", "lc": "rūva", "lcLirico": "rūvā", "lcArcaico": "rüva", "classe": "substantivo", "generoPt": "m", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-agua", "pt": "água", "ptPl": "águas", "lc": "āqua", "lcLirico": "āquā", "lcArcaico": "äqua", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-flor", "pt": "flor", "ptPl": "flores", "lc": "pīra", "lcLirico": "pīrā", "lcArcaico": "pïra", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-terra", "pt": "terra", "ptPl": "terras", "lc": "tēra", "lcLirico": "tērā", "lcArcaico": "tëra", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-ceu", "pt": "céu", "ptPl": "céus", "lc": "sēlu", "lcLirico": "sēlū", "lcArcaico": "sëlu", "classe": "substantivo", "generoPt": "m", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-floresta", "pt": "floresta", "ptPl": "florestas", "lc": "sīlva", "lcLirico": "sīlvā", "lcArcaico": "sïlva", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-montanha", "pt": "montanha", "ptPl": "montanhas", "lc": "pētra", "lcLirico": "pētrā", "lcArcaico": "pëtra", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+    { "id": "n-aurora", "pt": "aurora", "ptPl": "auroras", "lc": "āura", "lcLirico": "āurā", "lcArcaico": "äura", "classe": "substantivo", "generoPt": "f", "natureza": true, "dominio": "Natureza & Cosmos" },
+
+    { "id": "n-cancao", "pt": "canção", "ptPl": "canções", "lc": "kárnen", "lcLirico": "kārnēn", "lcArcaico": "kärnen", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Lírica & Cultura" },
+    { "id": "n-lingua", "pt": "língua", "ptPl": "línguas", "lc": "līngva", "lcLirico": "līngvā", "lcArcaico": "lïngva", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Lírica & Cultura" },
+    { "id": "n-palavra", "pt": "palavra", "ptPl": "palavras", "lc": "pálva", "lcLirico": "pālvā", "lcArcaico": "pälva", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Lírica & Cultura" },
+    { "id": "n-voz", "pt": "voz", "ptPl": "vozes", "lc": "līra", "lcLirico": "līrā", "lcArcaico": "lïra", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Lírica & Cultura" },
+    { "id": "n-verso", "pt": "verso", "ptPl": "versos", "lc": "vērsu", "lcLirico": "vērsū", "lcArcaico": "vërsu", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Lírica & Cultura" },
+    { "id": "n-livro", "pt": "livro", "ptPl": "livros", "lc": "kōdex", "lcLirico": "kōdēx", "lcArcaico": "ködex", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Instituição" },
+    { "id": "n-mestre", "pt": "mestre", "ptPl": "mestres", "lc": "mēstra", "lcLirico": "mēstrā", "lcArcaico": "mëstra", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Instituição", "honorificoSugerido": "-jo" },
+    { "id": "n-amigo", "pt": "amigo", "ptPl": "amigos", "lc": "sōra", "lcLirico": "sōrā", "lcArcaico": "söra", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Sociedade", "honorificoSugerido": "-ma" },
+    { "id": "n-povo", "pt": "povo", "ptPl": "povos", "lc": "pōlu", "lcLirico": "pōlū", "lcArcaico": "pölu", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Instituição" },
+    { "id": "n-cidade", "pt": "cidade", "ptPl": "cidades", "lc": "sīda", "lcLirico": "sīdā", "lcArcaico": "sïda", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Sociedade" },
+    { "id": "n-casa", "pt": "casa", "ptPl": "casas", "lc": "dōma", "lcLirico": "dōmā", "lcArcaico": "döma", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Sociedade" },
+    { "id": "n-coracao", "pt": "coração", "ptPl": "corações", "lc": "kōra", "lcLirico": "kōrā", "lcArcaico": "köra", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Mente & Espírito" },
+    { "id": "n-memoria", "pt": "memória", "ptPl": "memórias", "lc": "mēmra", "lcLirico": "mēmrā", "lcArcaico": "mëmra", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Mente & Espírito" },
+    { "id": "n-sonho", "pt": "sonho", "ptPl": "sonhos", "lc": "drēnu", "lcLirico": "drēnū", "lcArcaico": "drënu", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Mente & Espírito" },
+    { "id": "n-tempo", "pt": "tempo", "ptPl": "tempos", "lc": "tēmpu", "lcLirico": "tēmpū", "lcArcaico": "tëmpu", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Mente & Espírito" },
+    { "id": "n-paz", "pt": "paz", "ptPl": "pazes", "lc": "pāsa", "lcLirico": "pāsā", "lcArcaico": "päsa", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Instituição" },
+    { "id": "n-verdade", "pt": "verdade", "ptPl": "verdades", "lc": "vērda", "lcLirico": "vērdā", "lcArcaico": "vërda", "classe": "substantivo", "generoPt": "f", "natureza": false, "dominio": "Instituição" },
+    { "id": "n-caminho", "pt": "caminho", "ptPl": "caminhos", "lc": "kāmin", "lcLirico": "kāmīn", "lcArcaico": "kämin", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Sociedade" },
+    { "id": "n-conselho", "pt": "conselho", "ptPl": "conselhos", "lc": "kōnsel", "lcLirico": "kōnsēl", "lcArcaico": "könsel", "classe": "substantivo", "generoPt": "m", "natureza": false, "dominio": "Instituição" },
+
+    { "id": "v-brilhar", "pt": "brilhar", "ptFormas": { "pres": ["brilho", "brilhas", "brilha", "brilhamos", "brilham"], "pass": ["brilhei", "brilhaste", "brilhou", "brilhamos", "brilharam"], "fut": ["brilharei", "brilharás", "brilhará", "brilharemos", "brilharão"] }, "lc": "prīla", "classe": "verbo", "dominio": "Natureza & Cosmos" },
+    { "id": "v-cantar", "pt": "cantar", "ptFormas": { "pres": ["canto", "cantas", "canta", "cantamos", "cantam"], "pass": ["cantei", "cantaste", "cantou", "cantamos", "cantaram"], "fut": ["cantarei", "cantarás", "cantará", "cantaremos", "cantarão"] }, "lc": "kárin", "classe": "verbo", "dominio": "Lírica & Cultura" },
+    { "id": "v-contemplar", "pt": "contemplar", "ptFormas": { "pres": ["contemplo", "contemplas", "contempla", "contemplamos", "contemplam"], "pass": ["contemplei", "contemplaste", "contemplou", "contemplamos", "contemplaram"], "fut": ["contemplarei", "contemplarás", "contemplará", "contemplaremos", "contemplarão"] }, "lc": "trēvis", "classe": "verbo", "dominio": "Percepção" },
+    { "id": "v-esquecer", "pt": "esquecer", "ptFormas": { "pres": ["esqueço", "esqueces", "esquece", "esquecemos", "esquecem"], "pass": ["esqueci", "esqueceste", "esqueceu", "esquecemos", "esqueceram"], "fut": ["esquecerei", "esquecerás", "esquecerá", "esqueceremos", "esquecerão"] }, "lc": "qēlis", "classe": "verbo", "dominio": "Mente & Espírito" },
+    { "id": "v-amar", "pt": "amar", "ptFormas": { "pres": ["amo", "amas", "ama", "amamos", "amam"], "pass": ["amei", "amaste", "amou", "amamos", "amaram"], "fut": ["amarei", "amarás", "amará", "amaremos", "amarão"] }, "lc": "māren", "classe": "verbo", "dominio": "Mente & Espírito" },
+    { "id": "v-guardar", "pt": "guardar", "ptFormas": { "pres": ["guardo", "guardas", "guarda", "guardamos", "guardam"], "pass": ["guardei", "guardaste", "guardou", "guardamos", "guardaram"], "fut": ["guardarei", "guardarás", "guardará", "guardaremos", "guardarão"] }, "lc": "gētan", "classe": "verbo", "dominio": "Instituição" },
+    { "id": "v-preservar", "pt": "preservar", "ptFormas": { "pres": ["preservo", "preservas", "preserva", "preservamos", "preservam"], "pass": ["preservei", "preservaste", "preservou", "preservamos", "preservaram"], "fut": ["preservarei", "preservarás", "preservará", "preservaremos", "preservarão"] }, "lc": "prēsan", "classe": "verbo", "dominio": "Instituição" },
+    { "id": "v-escrever", "pt": "escrever", "ptFormas": { "pres": ["escrevo", "escreves", "escreve", "escrevemos", "escrevem"], "pass": ["escrevi", "escreveste", "escreveu", "escrevemos", "escreveram"], "fut": ["escreverei", "escreverás", "escreverá", "escreveremos", "escreverão"] }, "lc": "skrīva", "classe": "verbo", "dominio": "Lírica & Cultura" },
+    { "id": "v-falar", "pt": "falar", "ptFormas": { "pres": ["falo", "falas", "fala", "falamos", "falam"], "pass": ["falei", "falaste", "falou", "falamos", "falaram"], "fut": ["falarei", "falarás", "falará", "falaremos", "falarão"] }, "lc": "sālen", "classe": "verbo", "dominio": "Lírica & Cultura" },
+    { "id": "v-escutar", "pt": "escutar", "ptFormas": { "pres": ["escuto", "escutas", "escuta", "escutamos", "escutam"], "pass": ["escutei", "escutaste", "escutou", "escutamos", "escutaram"], "fut": ["escutarei", "escutarás", "escutará", "escutaremos", "escutarão"] }, "lc": "rēska", "classe": "verbo", "dominio": "Percepção" },
+    { "id": "v-caminhar", "pt": "caminhar", "ptFormas": { "pres": ["caminho", "caminhas", "caminha", "caminhamos", "caminham"], "pass": ["caminhei", "caminhaste", "caminhou", "caminhamos", "caminharam"], "fut": ["caminharei", "caminharás", "caminhará", "caminharemos", "caminharão"] }, "lc": "pāvan", "classe": "verbo", "dominio": "Movimento" },
+    { "id": "v-fluir", "pt": "fluir", "ptFormas": { "pres": ["fluo", "fluis", "flui", "fluímos", "fluem"], "pass": ["fluí", "fluíste", "fluiu", "fluímos", "fluíram"], "fut": ["fluirei", "fluirás", "fluirá", "fluiremos", "fluirão"] }, "lc": "flūri", "classe": "verbo", "dominio": "Natureza & Cosmos" },
+    { "id": "v-sonhar", "pt": "sonhar", "ptFormas": { "pres": ["sonho", "sonhas", "sonha", "sonhamos", "sonham"], "pass": ["sonhei", "sonhaste", "sonhou", "sonhamos", "sonharam"], "fut": ["sonharei", "sonharás", "sonhará", "sonharemos", "sonharão"] }, "lc": "drēna", "classe": "verbo", "dominio": "Mente & Espírito" },
+    { "id": "v-ser", "pt": "ser", "ptFormas": { "pres": ["sou", "és", "é", "somos", "são"], "pass": ["fui", "foste", "foi", "fomos", "foram"], "fut": ["serei", "serás", "será", "seremos", "serão"] }, "lc": "sāru", "classe": "verbo", "dominio": "Existência" },
+
+    { "id": "a-sereno", "pt": "sereno", "ptFem": "serena", "lc": "sēren", "classe": "adjetivo", "dominio": "Qualidade" },
+    { "id": "a-antigo", "pt": "antigo", "ptFem": "antiga", "lc": "qāntik", "classe": "adjetivo", "dominio": "Tempo" },
+    { "id": "a-puro", "pt": "puro", "ptFem": "pura", "lc": "pūra", "classe": "adjetivo", "dominio": "Qualidade" },
+    { "id": "a-eterno", "pt": "eterno", "ptFem": "eterna", "lc": "rētir", "classe": "adjetivo", "dominio": "Tempo" },
+    { "id": "a-alto", "pt": "alto", "ptFem": "alta", "lc": "ālti", "classe": "adjetivo", "dominio": "Espaço" },
+    { "id": "a-claro", "pt": "claro", "ptFem": "clara", "lc": "klāra", "classe": "adjetivo", "dominio": "Luz" },
+    { "id": "a-nobre", "pt": "nobre", "ptFem": "nobre", "lc": "nōbel", "classe": "adjetivo", "dominio": "Instituição" },
+    { "id": "a-suave", "pt": "suave", "ptFem": "suave", "lc": "sūva", "classe": "adjetivo", "dominio": "Qualidade" },
+    { "id": "a-dourado", "pt": "dourado", "ptFem": "dourada", "lc": "ōrēn", "classe": "adjetivo", "dominio": "Luz" },
+    { "id": "a-fiel", "pt": "fiel", "ptFem": "fiel", "lc": "fīel", "classe": "adjetivo", "dominio": "Instituição" },
+    { "id": "a-lirico", "pt": "lírico", "ptFem": "lírica", "lc": "līrîk", "classe": "adjetivo", "dominio": "Lírica & Cultura" },
+
+    { "id": "f-sobre", "pt": "sobre", "lc": "sòr", "classe": "preposicao" },
+    { "id": "f-em", "pt": "em", "lc": "èn", "classe": "preposicao" },
+    { "id": "f-de", "pt": "de", "lc": "dè", "classe": "preposicao" },
+    { "id": "f-para", "pt": "para", "lc": "pàr", "classe": "preposicao" },
+    { "id": "f-com", "pt": "com", "lc": "Hena-", "classe": "particula" },
+    { "id": "f-e", "pt": "e", "lc": "è", "classe": "conjuncao" },
+    { "id": "f-mas", "pt": "mas", "lc": "màs", "classe": "conjuncao" },
+    { "id": "f-sempre", "pt": "sempre", "lc": "sēmpr", "classe": "adverbio" },
+    { "id": "f-nao", "pt": "não", "lc": "an", "classe": "particula" }
+  ]
+}
