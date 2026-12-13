@@ -187,7 +187,7 @@ export function QuickReference({
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   Domine os 3 tempos absolutos (Presente, Passado <code className="font-mono text-xs">-em</code>,
-                  Futuro <code className="font-mono text-xs">-on</code>), o empilhamento de honoríficos
+                  Futuro <code className="font-mono text-xs">-ra</code>), o empilhamento de honoríficos
                   antes de <code className="font-mono text-xs">-is</code> e as partículas oficiais.
                 </p>
               </div>
@@ -216,8 +216,8 @@ export function QuickReference({
                   Regras Gramaticais &amp; Fonética
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-                  Revise a ordem sintática SVO, a Regra da Natureza (<code className="font-mono text-xs">Ni/Sen</code>),
-                  a trava por honorífico e a tonicidade por iniciais fortes (<code className="font-mono text-xs">P, S, R, TR, GE, Q</code>).
+                  Revise a ordem sintática SVO, os artigos <code className="font-mono text-xs">Pe/Te/Ne/Ni/Un/Han</code>,
+                  a Regra da Natureza (<code className="font-mono text-xs">Ni</code>) e a tonicidade por iniciais fortes (<code className="font-mono text-xs">P, S, R, TR, GE, Q</code>).
                 </p>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -428,28 +428,28 @@ export function QuickReference({
                 02 · Três Tempos Absolutos
               </p>
               <h3 className="mt-1.5 font-serif text-lg font-bold text-[#0F172A] dark:text-white">
-                Raiz · Passado -em · Futuro -on
+                Raiz · Passado -em · Futuro -ra
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                 Os verbos não flexionam por pessoa ou número: o <strong>Presente</strong> usa a raiz
-                pura (<code className="font-mono text-xs">pāren</code>), o <strong>Passado</strong>{' '}
-                adiciona <code className="font-mono text-xs">-em</code> e o <strong>Futuro</strong>{' '}
-                adiciona <code className="font-mono text-xs">-on</code>.
+                pura, o <strong>Passado</strong> adiciona <code className="font-mono text-xs">-em</code>{' '}
+                (com elisão do <code className="font-mono text-xs">-a</code> final) e o{' '}
+                <strong>Futuro</strong> adiciona <code className="font-mono text-xs">-ra</code>.
               </p>
             </div>
 
             <div className="rounded-md border border-[#E2E8F0] bg-white p-5 dark:border-[#1E293B] dark:bg-[#111827]">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#B48A3E]">
-                03 · Regra da Natureza
+                03 · Artigos e Regra da Natureza
               </p>
               <h3 className="mt-1.5 font-serif text-lg font-bold text-[#0F172A] dark:text-white">
-                Artigo Neutro Ni / Sen &amp; Trava
+                Pe / Te / Ne / Ni / Un / Han
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-                Elementos naturais recebem sempre o artigo neutro{' '}
-                <code className="font-mono text-xs">Ni</code> (singular) ou{' '}
-                <code className="font-mono text-xs">Sen</code> (plural). Quando um honorífico é
-                afixado, ativa-se a <strong>Trava por Honorífico</strong> preservando o registro.
+                Substantivos comuns usam <code className="font-mono text-xs">Pe/Te/Ne</code> (definidos)
+                e <code className="font-mono text-xs">Un/Han</code> (indefinidos). Elementos da natureza
+                recebem o neutro <code className="font-mono text-xs">Ni</code>, preservando a{' '}
+                <strong>Trava por Honorífico</strong>.
               </p>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import initialLexiconRaw from '../public/data/ocl-lexico.json';
 import { Footer } from './components/Footer';
 import { GrammarXRay } from './components/GrammarXRay';
 import { Navbar, type PortalSectionId } from './components/Navbar';
@@ -11,38 +12,7 @@ import type {
   TranslationDirection,
 } from './ocl/types';
 
-const FALLBACK_LEXICON = {
-  meta: {
-    instituicao: 'OCL — Organização Carneniana de Línguas',
-    lingua: 'Língua Lírica-Carneniana (LC)',
-    normaBadge: 'Norma v1.1 · JSON',
-    versao: '1.1.0',
-    atualizadoEm: '2026-12-11',
-    repositorioUrl: 'https://github.com/plcdota-a11y/ocl-tradutor',
-    caminhoArquivo: '/data/ocl-lexico.json',
-    licenca: 'Domínio Normativo Aberto OCL',
-  },
-  variacoes: [
-    {
-      id: 'padrao',
-      nome: 'Padrão OCL',
-      codigo: 'LC-STD',
-      resumo: 'Carregando léxico oficial da OCL...',
-      traco: 'Ordem SVO, tempos absolutos (-em / -ra) e marcadores neutros Ni/Sen.',
-    },
-  ],
-  honorificos: [],
-  particulas: [],
-  exemplos: [
-    {
-      id: 'ex-natureza-passado',
-      titulo: 'Lobo e Água (Passado + Natureza)',
-      direcao: 'pt-to-lc',
-      texto: 'O lobo viu a água fria.',
-    },
-  ],
-  lexico: [],
-} as unknown as OclLexiconData;
+const FALLBACK_LEXICON = initialLexiconRaw as unknown as OclLexiconData;
 
 export default function App() {
   const [lexiconData, setLexiconData] = useState<OclLexiconData>(FALLBACK_LEXICON);
@@ -50,7 +20,7 @@ export default function App() {
   const [variation, setVariation] = useState<LinguisticVariationId>('padrao');
   const [showXRay, setShowXRay] = useState<boolean>(true);
   const [sourceText, setSourceText] = useState<string>(
-    FALLBACK_LEXICON.exemplos[0]?.texto ?? 'O lobo viu a água fria.',
+    FALLBACK_LEXICON.exemplos[0]?.texto ?? 'A estrela brilhou sobre o mar sereno.',
   );
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<PortalSectionId>('tradutor');
