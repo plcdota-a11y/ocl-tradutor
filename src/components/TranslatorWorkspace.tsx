@@ -317,8 +317,8 @@ export function TranslatorWorkspace({
                 onChange={(e) => onSourceChange(e.target.value)}
                 placeholder={
                   direction === 'pt-to-lc'
-                    ? 'Digite em Português do Brasil (ex.: A estrela brilhou sobre o mar sereno.)'
-                    : 'Digite em Lírico-Carneniana (ex.: Ha Ni sōlva-rê! Rēna trēvisem Sen gēra-ma-is.)'
+                    ? 'Digite em Português do Brasil (ex.: Eu não vou te esquecer.)'
+                    : 'Digite em Lírico-Carneniana (ex.: Ana an womem Henanti.)'
                 }
                 className="mt-3 w-full flex-1 resize-y rounded-sm border border-[#E2E8F0] bg-[#F8F9FA] p-4 text-lg leading-relaxed text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#B48A3E] focus:bg-white focus:outline-none dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#F8FAFC] dark:focus:bg-[#0F172A]"
               />

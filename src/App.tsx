@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import initialLexiconRaw from '../public/data/ocl-lexico.json';
 import { Footer } from './components/Footer';
 import { GrammarXRay } from './components/GrammarXRay';
 import { Navbar, type PortalSectionId } from './components/Navbar';
@@ -12,7 +11,90 @@ import type {
   TranslationDirection,
 } from './ocl/types';
 
-const FALLBACK_LEXICON = initialLexiconRaw as unknown as OclLexiconData;
+const FALLBACK_LEXICON: OclLexiconData = {
+  meta: {
+    instituicao: 'OCL — Organização Carneniana de Línguas',
+    lingua: 'Língua Lírica-Carneniana (LC)',
+    normaBadge: 'Norma v1.0 · JSON',
+    versao: '1.0.0',
+    atualizadoEm: '2026-12-13',
+    repositorioUrl: 'https://github.com/ocl-lingua/ocl-lexico',
+    caminhoArquivo: '/data/ocl-lexico.json',
+    licenca: 'Domínio Normativo Aberto OCL',
+  },
+  variacoes: [
+    {
+      id: 'padrao',
+      nome: 'Padrão OCL',
+      codigo: 'LC-STD',
+      resumo: 'Norma oficial da academia: ordem SVO rigorosa, artigos Pe/Te/Ne/Ni/Un/Han e tempos absolutos.',
+      traco: 'Preserva a grafia normativa completa, Regra da Natureza Ni e tempos absolutos (-em / -ra).',
+    },
+    {
+      id: 'lirico',
+      nome: 'Registro Lírico',
+      codigo: 'LC-LIR',
+      resumo: 'Variante poética e cantada com alongamento por mácron e cadência solene.',
+      traco: 'Converte vogais tônicas abertas em vogais longas (ā, ē, ō) preservando a morfologia OCL.',
+    },
+    {
+      id: 'arcaico',
+      nome: 'Variante Arcaica',
+      codigo: 'LC-ARC',
+      resumo: 'Registro histórico dos códices clássicos, preservando tremas de hiato e vocativo cerimonial Ha.',
+      traco: 'Mantém encontros vocálicos com trema (ä, ë, ö) e sufixação formal intensificada.',
+    },
+    {
+      id: 'coloquial',
+      nome: 'Coloquial',
+      codigo: 'LC-COL',
+      resumo: 'Uso cotidiano simplificado, com redução de diacríticos secundários e elisão suave.',
+      traco: 'Simplifica mácrons e acentos graves mantendo intactas a ordem SVO e a trava por honorífico.',
+    },
+  ],
+  honorificos: [
+    { sufixo: '-ma', rotulo: 'Afeto', descricao: 'Ternura, vínculo familiar ou estima íntima.' },
+    { sufixo: '-rê', rotulo: 'Grandeza', descricao: 'Majestade, solenidade ou importância elevada.' },
+    { sufixo: '-li', rotulo: 'Diminutivo', descricao: 'Delicadeza, pequenez ou suavidade lírica.' },
+    { sufixo: '-jo', rotulo: 'Maestria', descricao: 'Reconhecimento de ofício, arte ou sabedoria.' },
+    { sufixo: '-nu', rotulo: 'Desprezo', descricao: 'Reprovação crítica, desdém ou distanciamento.' },
+    { sufixo: '-k', rotulo: 'Respeito', descricao: 'Reverência civil, formalidade ou tratamento cortês.' },
+  ],
+  particulas: [
+    { forma: 'an', rotulo: 'Negação', posicao: 'pré-verbal', exemplo: 'Ana an woma', descricao: 'Nega o núcleo verbal imediatamente posterior (Nia quando isolada).' },
+    { forma: 'Ink', rotulo: 'Diminutivo', posicao: 'pré-nominal', exemplo: 'Pe Ink', descricao: 'Partícula analítica de atenuação ou pequenez.' },
+    { forma: 'Mö', rotulo: 'Aumentativo', posicao: 'pré-nominal', exemplo: 'Ni Mö', descricao: 'Intensificador analítico de amplitude ou força.' },
+    { forma: 'Ha', rotulo: 'Vocativo', posicao: 'inicial', exemplo: 'Ha Ento', descricao: 'Invocação lírica ou chamamento solene.' },
+    { forma: 'Hena', rotulo: 'Companhia', posicao: 'preposição', exemplo: 'Henani / Hena', descricao: 'Preposição comitativa autônoma; funde-se em pronomes oblíquos (Henani, Henanti...).' },
+  ],
+  exemplos: [
+    {
+      id: 'ex-negacao-futuro',
+      titulo: 'Negação e Futuro (-ra)',
+      direcao: 'pt-to-lc',
+      texto: 'Eu não vou te esquecer.',
+    },
+    {
+      id: 'ex-nia-idiomatico',
+      titulo: 'Nia e Estado Idiomático',
+      direcao: 'pt-to-lc',
+      texto: 'Não, eu estou com medo.',
+    },
+    {
+      id: 'ex-vs-svo',
+      titulo: 'Inversão VS → SVO',
+      direcao: 'pt-to-lc',
+      texto: 'Chegou a noite fria.',
+    },
+    {
+      id: 'ex-diminutivo-hena',
+      titulo: 'Diminutivo e Companhia',
+      direcao: 'pt-to-lc',
+      texto: 'O lobinho caminhou comigo na floresta.',
+    },
+  ],
+  lexico: [],
+};
 
 export default function App() {
   const [lexiconData, setLexiconData] = useState<OclLexiconData>(FALLBACK_LEXICON);
@@ -20,7 +102,7 @@ export default function App() {
   const [variation, setVariation] = useState<LinguisticVariationId>('padrao');
   const [showXRay, setShowXRay] = useState<boolean>(true);
   const [sourceText, setSourceText] = useState<string>(
-    FALLBACK_LEXICON.exemplos[0]?.texto ?? 'A estrela brilhou sobre o mar sereno.',
+    FALLBACK_LEXICON.exemplos[0]?.texto ?? 'Eu não vou te esquecer.',
   );
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<PortalSectionId>('tradutor');
@@ -33,10 +115,17 @@ export default function App() {
       .then((json: OclLexiconData | null) => {
         if (active && json && Array.isArray(json.lexico)) {
           setLexiconData(json);
+          if (
+            Array.isArray(json.variacoes) &&
+            json.variacoes.length > 0 &&
+            !json.variacoes.some((v) => v.id === variation)
+          ) {
+            setVariation(json.variacoes[0].id);
+          }
         }
       })
       .catch(() => {
-        // Retain bundled fallback lexicon silently when offline
+        // Retain fallback lexicon structure silently when offline
       });
     return () => {
       active = false;

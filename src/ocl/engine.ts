@@ -310,7 +310,7 @@ function inflectLcVerb(
   tense: VerbTense,
 ): { form: string; tenseRule: string } {
   if (tense === 'pass') {
-    if (/[aāäàá]$/i.test(lcStem) && lcStem.length > 2) {
+    if (/[aāäàáâ]$/i.test(lcStem) && lcStem.length > 2) {
       return {
         form: `${lcStem.slice(0, -1)}em`,
         tenseRule: 'Tempo: Passado -em (elisão do -a final)',
@@ -334,10 +334,43 @@ function inflectLcVerb(
 }
 
 // ============================================================================
-// PT-BR Lookup Index & 4-Stage Fallback Normalization Pipeline
+// PT-BR Lookup Index & Multi-Stage Fallback Normalization Pipeline
 // ============================================================================
 
-const PT_CONTRACTIONS: Record<string, { parts: [string, string]; firstRole?: NormalizedClauseToken['forcedRole']; label: string }> = {
+// Words where stripping diacritics would collide with a different PT-BR grammatical class
+const ACCENT_SENSITIVE_LOWER = new Set([
+  'e',
+  'é',
+  'da',
+  'dá',
+  'esta',
+  'está',
+  'ha',
+  'há',
+  'nos',
+  'nós',
+  'a',
+  'à',
+  'se',
+  'sê',
+  'do',
+  'dó',
+  'pe',
+  'pé',
+  'pais',
+  'país',
+  'para',
+  'pára',
+]);
+
+function canUseAsciiFallback(lowerWord: string): boolean {
+  return !ACCENT_SENSITIVE_LOWER.has(lowerWord);
+}
+
+const PT_CONTRACTIONS: Record<
+  string,
+  { parts: [string, string]; firstRole?: NormalizedClauseToken['forcedRole']; label: string }
+> = {
   do: { parts: ['de', 'o'], firstRole: 'preposition', label: 'do → de + o' },
   da: { parts: ['de', 'a'], firstRole: 'preposition', label: 'da → de + a' },
   dos: { parts: ['de', 'os'], firstRole: 'preposition', label: 'dos → de + os' },
@@ -372,6 +405,11 @@ const PT_CONTRACTIONS: Record<string, { parts: [string, string]; firstRole?: Nor
   nesta: { parts: ['em', 'este'], firstRole: 'preposition', label: 'nesta → em + este' },
   daquele: { parts: ['de', 'aquele'], firstRole: 'preposition', label: 'daquele → de + aquele' },
   daquela: { parts: ['de', 'aquele'], firstRole: 'preposition', label: 'daquela → de + aquele' },
+  comigo: { parts: ['com', 'mim'], firstRole: 'preposition', label: 'comigo → com + mim' },
+  contigo: { parts: ['com', 'ti'], firstRole: 'preposition', label: 'contigo → com + ti' },
+  consigo: { parts: ['com', 'si'], firstRole: 'preposition', label: 'consigo → com + si' },
+  conosco: { parts: ['com', 'nós'], firstRole: 'preposition', label: 'conosco → com + nós' },
+  convosco: { parts: ['com', 'vós'], firstRole: 'preposition', label: 'convosco → com + vós' },
 };
 
 const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = {
@@ -387,10 +425,21 @@ const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = 
   iam: { lemma: 'ir', tense: 'pass' },
   indo: { lemma: 'ir', tense: 'pres' },
   ido: { lemma: 'ir', tense: 'pass' },
+  // vir
+  venho: { lemma: 'vir', tense: 'pres' },
+  vens: { lemma: 'vir', tense: 'pres' },
+  vem: { lemma: 'vir', tense: 'pres' },
+  vim: { lemma: 'vir', tense: 'pass' },
+  vieste: { lemma: 'vir', tense: 'pass' },
+  veio: { lemma: 'vir', tense: 'pass' },
+  viemos: { lemma: 'vir', tense: 'pass' },
+  vieram: { lemma: 'vir', tense: 'pass' },
+  vinha: { lemma: 'vir', tense: 'pass' },
+  vinham: { lemma: 'vir', tense: 'pass' },
+  vindo: { lemma: 'vir', tense: 'pres' },
   // ser
   sou: { lemma: 'ser', tense: 'pres' },
   es: { lemma: 'ser', tense: 'pres' },
-  e: { lemma: 'ser', tense: 'pres' },
   somos: { lemma: 'ser', tense: 'pres' },
   sao: { lemma: 'ser', tense: 'pres' },
   era: { lemma: 'ser', tense: 'pass' },
@@ -407,7 +456,6 @@ const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = 
   // estar
   estou: { lemma: 'estar', tense: 'pres' },
   estas: { lemma: 'estar', tense: 'pres' },
-  esta: { lemma: 'estar', tense: 'pres' },
   estamos: { lemma: 'estar', tense: 'pres' },
   estao: { lemma: 'estar', tense: 'pres' },
   estava: { lemma: 'estar', tense: 'pass' },
@@ -438,10 +486,23 @@ const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = 
   tendo: { lemma: 'ter', tense: 'pres' },
   tido: { lemma: 'ter', tense: 'pass' },
   // haver
-  ha: { lemma: 'existir', tense: 'pres' },
   havia: { lemma: 'existir', tense: 'pass' },
+  haviam: { lemma: 'existir', tense: 'pass' },
   houve: { lemma: 'existir', tense: 'pass' },
   havera: { lemma: 'existir', tense: 'fut' },
+  // dar
+  dou: { lemma: 'dar', tense: 'pres' },
+  das: { lemma: 'dar', tense: 'pres' },
+  damos: { lemma: 'dar', tense: 'pres' },
+  dao: { lemma: 'dar', tense: 'pres' },
+  dei: { lemma: 'dar', tense: 'pass' },
+  deste: { lemma: 'dar', tense: 'pass' },
+  deu: { lemma: 'dar', tense: 'pass' },
+  deram: { lemma: 'dar', tense: 'pass' },
+  dava: { lemma: 'dar', tense: 'pass' },
+  davam: { lemma: 'dar', tense: 'pass' },
+  dado: { lemma: 'dar', tense: 'pass' },
+  dando: { lemma: 'dar', tense: 'pres' },
   // ver
   vejo: { lemma: 'ver', tense: 'pres' },
   ves: { lemma: 'ver', tense: 'pres' },
@@ -488,6 +549,32 @@ const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = 
   fazia: { lemma: 'fazer', tense: 'pass' },
   feito: { lemma: 'fazer', tense: 'pass' },
   fazendo: { lemma: 'fazer', tense: 'pres' },
+  // trazer
+  trago: { lemma: 'trazer', tense: 'pres' },
+  trazes: { lemma: 'trazer', tense: 'pres' },
+  traz: { lemma: 'trazer', tense: 'pres' },
+  trazemos: { lemma: 'trazer', tense: 'pres' },
+  trazem: { lemma: 'trazer', tense: 'pres' },
+  trouxe: { lemma: 'trazer', tense: 'pass' },
+  trouxeste: { lemma: 'trazer', tense: 'pass' },
+  trouxemos: { lemma: 'trazer', tense: 'pass' },
+  trouxeram: { lemma: 'trazer', tense: 'pass' },
+  trazia: { lemma: 'trazer', tense: 'pass' },
+  trazido: { lemma: 'trazer', tense: 'pass' },
+  trazendo: { lemma: 'trazer', tense: 'pres' },
+  // pôr
+  ponho: { lemma: 'por', tense: 'pres' },
+  poes: { lemma: 'por', tense: 'pres' },
+  poe: { lemma: 'por', tense: 'pres' },
+  pomos: { lemma: 'por', tense: 'pres' },
+  poem: { lemma: 'por', tense: 'pres' },
+  pus: { lemma: 'por', tense: 'pass' },
+  puseste: { lemma: 'por', tense: 'pass' },
+  pos: { lemma: 'por', tense: 'pass' },
+  pusemos: { lemma: 'por', tense: 'pass' },
+  puseram: { lemma: 'por', tense: 'pass' },
+  posto: { lemma: 'por', tense: 'pass' },
+  pondo: { lemma: 'por', tense: 'pres' },
   // querer
   quero: { lemma: 'querer', tense: 'pres' },
   queres: { lemma: 'querer', tense: 'pres' },
@@ -524,8 +611,39 @@ const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = 
   souberam: { lemma: 'saber', tense: 'pass' },
   sabia: { lemma: 'saber', tense: 'pass' },
   sabiam: { lemma: 'saber', tense: 'pass' },
-  // sentir / cair / escrever / chegar
+  // ler / dormir / pedir / perder / seguir / sair / subir / abrir / morrer / cobrir
+  leio: { lemma: 'ler', tense: 'pres' },
+  les: { lemma: 'ler', tense: 'pres' },
+  lemos: { lemma: 'ler', tense: 'pres' },
+  leem: { lemma: 'ler', tense: 'pres' },
+  li: { lemma: 'ler', tense: 'pass' },
+  leste: { lemma: 'ler', tense: 'pass' },
+  leu: { lemma: 'ler', tense: 'pass' },
+  leram: { lemma: 'ler', tense: 'pass' },
+  lido: { lemma: 'ler', tense: 'pass' },
+  lendo: { lemma: 'ler', tense: 'pres' },
+  durmo: { lemma: 'dormir', tense: 'pres' },
+  dormes: { lemma: 'dormir', tense: 'pres' },
+  dorme: { lemma: 'dormir', tense: 'pres' },
+  dormimos: { lemma: 'dormir', tense: 'pres' },
+  dormem: { lemma: 'dormir', tense: 'pres' },
+  peco: { lemma: 'pedir', tense: 'pres' },
+  perco: { lemma: 'perder', tense: 'pres' },
+  sigo: { lemma: 'seguir', tense: 'pres' },
+  subo: { lemma: 'subir', tense: 'pres' },
+  saio: { lemma: 'sair', tense: 'pres' },
+  sai: { lemma: 'sair', tense: 'pres' },
+  saiu: { lemma: 'sair', tense: 'pass' },
+  sairam: { lemma: 'sair', tense: 'pass' },
+  aberto: { lemma: 'abrir', tense: 'pass' },
+  aberta: { lemma: 'abrir', tense: 'pass' },
+  morto: { lemma: 'morrer', tense: 'pass' },
+  morta: { lemma: 'morrer', tense: 'pass' },
+  coberto: { lemma: 'cobrir', tense: 'pass' },
+  descoberto: { lemma: 'descobrir', tense: 'pass' },
+  // sentir / cair / escrever / chegar / ouvir
   sinto: { lemma: 'sentir', tense: 'pres' },
+  sentes: { lemma: 'sentir', tense: 'pres' },
   sente: { lemma: 'sentir', tense: 'pres' },
   sentia: { lemma: 'sentir', tense: 'pass' },
   caio: { lemma: 'cair', tense: 'pres' },
@@ -538,217 +656,232 @@ const PT_IRREGULAR_VERBS: Record<string, { lemma: string; tense: VerbTense }> = 
   cheguei: { lemma: 'chegar', tense: 'pass' },
   chegou: { lemma: 'chegar', tense: 'pass' },
   chegaram: { lemma: 'chegar', tense: 'pass' },
-  ouco: { lemma: 'escutar', tense: 'pres' },
-  ouve: { lemma: 'escutar', tense: 'pres' },
-  ouviu: { lemma: 'escutar', tense: 'pass' },
-  ouvir: { lemma: 'escutar', tense: 'pres' },
+  ouco: { lemma: 'ouvir', tense: 'pres' },
+  ouves: { lemma: 'ouvir', tense: 'pres' },
+  ouve: { lemma: 'ouvir', tense: 'pres' },
+  ouviu: { lemma: 'ouvir', tense: 'pass' },
+  ouviram: { lemma: 'ouvir', tense: 'pass' },
 };
 
-const PT_SYNONYMS: Record<string, { target: string; particle?: 'Ink' | 'Mö' }> = {
+// Multi-candidate PT-BR synonym table — every target is validated strictly against data.lexico
+const PT_SYNONYMS: Record<string, { targets: string[]; particle?: 'Ink' | 'Mö' }> = {
   // Verbs
-  enxergar: { target: 'ver' },
-  avistar: { target: 'ver' },
-  olhar: { target: 'contemplar' },
-  observar: { target: 'contemplar' },
-  assistir: { target: 'contemplar' },
-  conversar: { target: 'falar' },
-  contar: { target: 'dizer' },
-  sussurrar: { target: 'falar' },
-  gritar: { target: 'falar' },
-  pronunciar: { target: 'dizer' },
-  andar: { target: 'caminhar' },
-  marchar: { target: 'caminhar' },
-  passear: { target: 'caminhar' },
-  ouvir: { target: 'escutar' },
-  desejar: { target: 'querer' },
-  almejar: { target: 'querer' },
-  combater: { target: 'lutar' },
-  batalhar: { target: 'lutar' },
-  brigar: { target: 'lutar' },
-  tombar: { target: 'cair' },
-  desabar: { target: 'cair' },
-  despencar: { target: 'cair' },
-  recordar: { target: 'lembrar' },
-  adorar: { target: 'amar' },
-  curtir: { target: 'gostar' },
-  necessitar: { target: 'precisar' },
-  carecer: { target: 'precisar' },
-  proteger: { target: 'guardar' },
-  defender: { target: 'guardar' },
-  conservar: { target: 'preservar' },
-  manter: { target: 'preservar' },
-  redigir: { target: 'escrever' },
-  anotar: { target: 'escrever' },
-  registrar: { target: 'escrever' },
-  reluzir: { target: 'brilhar' },
-  cintilar: { target: 'brilhar' },
-  resplandecer: { target: 'brilhar' },
-  entoar: { target: 'cantar' },
-  fugir: { target: 'correr' },
-  possuir: { target: 'ter' },
-  haver: { target: 'existir' },
-  permanecer: { target: 'estar' },
-  ficar: { target: 'estar' },
-  alcancar: { target: 'chegar' },
-  atingir: { target: 'chegar' },
-  morar: { target: 'viver' },
-  habitar: { target: 'viver' },
-  cuidar: { target: 'guardar' },
+  enxergar: { targets: ['ver', 'contemplar', 'olhar'] },
+  avistar: { targets: ['ver', 'contemplar', 'olhar'] },
+  olhar: { targets: ['olhar', 'ver', 'contemplar'] },
+  observar: { targets: ['contemplar', 'ver', 'olhar'] },
+  assistir: { targets: ['contemplar', 'ver'] },
+  falar: { targets: ['falar', 'dizer', 'conversar'] },
+  dizer: { targets: ['dizer', 'falar'] },
+  conversar: { targets: ['conversar', 'falar', 'dizer'] },
+  contar: { targets: ['dizer', 'falar'] },
+  sussurrar: { targets: ['falar', 'dizer'] },
+  gritar: { targets: ['gritar', 'falar', 'dizer'] },
+  pronunciar: { targets: ['dizer', 'falar'] },
+  andar: { targets: ['caminhar', 'andar', 'ir'] },
+  caminhar: { targets: ['caminhar', 'andar', 'ir'] },
+  marchar: { targets: ['caminhar', 'andar'] },
+  passear: { targets: ['caminhar', 'andar'] },
+  ouvir: { targets: ['ouvir', 'escutar'] },
+  escutar: { targets: ['escutar', 'ouvir'] },
+  desejar: { targets: ['querer', 'desejar'] },
+  almejar: { targets: ['querer', 'desejar'] },
+  combater: { targets: ['lutar', 'batalhar'] },
+  batalhar: { targets: ['lutar', 'combater'] },
+  brigar: { targets: ['lutar'] },
+  tombar: { targets: ['cair'] },
+  desabar: { targets: ['cair'] },
+  despencar: { targets: ['cair'] },
+  recordar: { targets: ['lembrar', 'recordar'] },
+  lembrar: { targets: ['lembrar', 'recordar'] },
+  adorar: { targets: ['amar', 'gostar'] },
+  curtir: { targets: ['gostar', 'amar'] },
+  gostar: { targets: ['gostar', 'amar'] },
+  necessitar: { targets: ['precisar', 'dever'] },
+  carecer: { targets: ['precisar'] },
+  precisar: { targets: ['precisar', 'dever'] },
+  proteger: { targets: ['proteger', 'guardar', 'defender'] },
+  defender: { targets: ['defender', 'guardar', 'proteger'] },
+  conservar: { targets: ['preservar', 'guardar'] },
+  manter: { targets: ['preservar', 'guardar'] },
+  redigir: { targets: ['escrever'] },
+  anotar: { targets: ['escrever'] },
+  registrar: { targets: ['escrever'] },
+  reluzir: { targets: ['brilhar', 'iluminar'] },
+  cintilar: { targets: ['brilhar'] },
+  resplandecer: { targets: ['brilhar'] },
+  entoar: { targets: ['cantar'] },
+  fugir: { targets: ['fugir', 'correr'] },
+  possuir: { targets: ['ter'] },
+  haver: { targets: ['existir', 'ter'] },
+  permanecer: { targets: ['estar', 'ficar', 'viver'] },
+  ficar: { targets: ['ficar', 'estar'] },
+  alcancar: { targets: ['chegar'] },
+  atingir: { targets: ['chegar'] },
+  vir: { targets: ['vir', 'chegar', 'ir'] },
+  morar: { targets: ['morar', 'viver'] },
+  habitar: { targets: ['viver', 'morar'] },
+  cuidar: { targets: ['cuidar', 'guardar', 'proteger'] },
   // Adjectives & scale
-  bonito: { target: 'belo' },
-  lindo: { target: 'belo' },
-  formoso: { target: 'belo' },
-  maravilhoso: { target: 'belo' },
-  calmo: { target: 'sereno' },
-  tranquilo: { target: 'sereno' },
-  pacifico: { target: 'sereno' },
-  velho: { target: 'antigo' },
-  ancestral: { target: 'antigo' },
-  milenar: { target: 'antigo' },
-  limpo: { target: 'puro' },
-  cristalino: { target: 'puro' },
-  infinito: { target: 'eterno' },
-  perpetuo: { target: 'eterno' },
-  imortal: { target: 'eterno' },
-  elevado: { target: 'alto' },
-  brilhante: { target: 'claro' },
-  luminoso: { target: 'claro' },
-  sombrio: { target: 'escuro' },
-  tenebroso: { target: 'escuro' },
-  honrado: { target: 'nobre' },
-  ilustre: { target: 'nobre' },
-  digno: { target: 'nobre' },
-  macio: { target: 'suave' },
-  doce: { target: 'suave' },
-  gentil: { target: 'suave' },
-  leve: { target: 'suave' },
-  aureo: { target: 'dourado' },
-  amarelo: { target: 'dourado' },
-  leal: { target: 'fiel' },
-  verdadeiro: { target: 'fiel' },
-  alegre: { target: 'feliz' },
-  contente: { target: 'feliz' },
-  melancolico: { target: 'triste' },
-  poetico: { target: 'lírico' },
-  musical: { target: 'lírico' },
-  divino: { target: 'sagrado' },
-  santo: { target: 'sagrado' },
-  poderoso: { target: 'forte' },
-  pequeno: { target: 'Ink', particle: 'Ink' },
-  pequena: { target: 'Ink', particle: 'Ink' },
-  pequenos: { target: 'Ink', particle: 'Ink' },
-  pequenas: { target: 'Ink', particle: 'Ink' },
-  minusculo: { target: 'Ink', particle: 'Ink' },
-  grande: { target: 'Mö', particle: 'Mö' },
-  grandes: { target: 'Mö', particle: 'Mö' },
-  enorme: { target: 'Mö', particle: 'Mö' },
-  imenso: { target: 'Mö', particle: 'Mö' },
-  gigante: { target: 'Mö', particle: 'Mö' },
+  bonito: { targets: ['belo', 'bonito', 'lindo'] },
+  lindo: { targets: ['belo', 'bonito', 'lindo'] },
+  formoso: { targets: ['belo', 'bonito'] },
+  maravilhoso: { targets: ['belo', 'bonito'] },
+  calmo: { targets: ['calmo', 'sereno', 'tranquilo'] },
+  tranquilo: { targets: ['sereno', 'calmo'] },
+  pacifico: { targets: ['sereno', 'calmo'] },
+  velho: { targets: ['velho', 'antigo'] },
+  ancestral: { targets: ['antigo'] },
+  milenar: { targets: ['antigo'] },
+  limpo: { targets: ['puro', 'limpo'] },
+  cristalino: { targets: ['puro', 'claro'] },
+  infinito: { targets: ['eterno', 'infinito'] },
+  perpetuo: { targets: ['eterno'] },
+  imortal: { targets: ['eterno'] },
+  elevado: { targets: ['alto'] },
+  brilhante: { targets: ['claro', 'brilhante'] },
+  luminoso: { targets: ['claro', 'brilhante'] },
+  sombrio: { targets: ['escuro', 'sombrio'] },
+  tenebroso: { targets: ['escuro'] },
+  gelado: { targets: ['frio', 'gelado'] },
+  gélido: { targets: ['frio'] },
+  honrado: { targets: ['nobre'] },
+  ilustre: { targets: ['nobre'] },
+  digno: { targets: ['nobre'] },
+  macio: { targets: ['suave'] },
+  doce: { targets: ['doce', 'suave'] },
+  gentil: { targets: ['suave', 'nobre'] },
+  leve: { targets: ['leve', 'suave'] },
+  aureo: { targets: ['dourado'] },
+  amarelo: { targets: ['amarelo', 'dourado'] },
+  leal: { targets: ['fiel', 'leal'] },
+  verdadeiro: { targets: ['fiel', 'verdadeiro'] },
+  alegre: { targets: ['feliz', 'alegre'] },
+  contente: { targets: ['feliz', 'alegre'] },
+  melancolico: { targets: ['triste'] },
+  poetico: { targets: ['lírico'] },
+  musical: { targets: ['lírico'] },
+  divino: { targets: ['sagrado', 'divino'] },
+  santo: { targets: ['sagrado'] },
+  poderoso: { targets: ['forte', 'poderoso'] },
+  pequeno: { targets: ['Ink'], particle: 'Ink' },
+  pequena: { targets: ['Ink'], particle: 'Ink' },
+  pequenos: { targets: ['Ink'], particle: 'Ink' },
+  pequenas: { targets: ['Ink'], particle: 'Ink' },
+  minusculo: { targets: ['Ink'], particle: 'Ink' },
+  grande: { targets: ['Mö'], particle: 'Mö' },
+  grandes: { targets: ['Mö'], particle: 'Mö' },
+  enorme: { targets: ['Mö'], particle: 'Mö' },
+  imenso: { targets: ['Mö'], particle: 'Mö' },
+  gigante: { targets: ['Mö'], particle: 'Mö' },
   // Nouns
-  garoto: { target: 'criança' },
-  menino: { target: 'criança' },
-  menina: { target: 'criança' },
-  garota: { target: 'criança' },
-  jovem: { target: 'criança' },
-  filho: { target: 'criança' },
-  filha: { target: 'criança' },
-  homem: { target: 'pessoa' },
-  mulher: { target: 'pessoa' },
-  humano: { target: 'pessoa' },
-  oceano: { target: 'mar' },
-  astro: { target: 'estrela' },
-  escuridao: { target: 'noite' },
-  trevas: { target: 'noite' },
-  brisa: { target: 'vento' },
-  vendaval: { target: 'vento' },
-  mata: { target: 'floresta' },
-  bosque: { target: 'floresta' },
-  selva: { target: 'floresta' },
-  monte: { target: 'montanha' },
-  serra: { target: 'montanha' },
-  pico: { target: 'montanha' },
-  rocha: { target: 'montanha' },
-  amanhecer: { target: 'aurora' },
-  alvorada: { target: 'aurora' },
-  manha: { target: 'aurora' },
-  musica: { target: 'canção' },
-  melodia: { target: 'canção' },
-  hino: { target: 'canção' },
-  idioma: { target: 'língua' },
-  fala: { target: 'língua' },
-  termo: { target: 'palavra' },
-  discurso: { target: 'palavra' },
-  poema: { target: 'verso' },
-  estrofe: { target: 'verso' },
-  tomo: { target: 'livro' },
-  caderno: { target: 'livro' },
-  obra: { target: 'livro' },
-  bilhete: { target: 'carta' },
-  mensagem: { target: 'carta' },
-  professor: { target: 'mestre' },
-  sabio: { target: 'mestre' },
-  guia: { target: 'mestre' },
-  companheiro: { target: 'amigo' },
-  colega: { target: 'amigo' },
-  irmao: { target: 'amigo' },
-  irma: { target: 'amigo' },
-  nacao: { target: 'povo' },
-  gente: { target: 'povo' },
-  comunidade: { target: 'povo' },
-  vila: { target: 'cidade' },
-  aldeia: { target: 'cidade' },
-  metropole: { target: 'cidade' },
-  lar: { target: 'casa' },
-  morada: { target: 'casa' },
-  residencia: { target: 'casa' },
-  peito: { target: 'coração' },
-  alma: { target: 'coração' },
-  espirito: { target: 'coração' },
-  lembranca: { target: 'memória' },
-  recordacao: { target: 'memória' },
-  estrada: { target: 'caminho' },
-  trilha: { target: 'caminho' },
-  rota: { target: 'caminho' },
-  senda: { target: 'caminho' },
-  lamina: { target: 'espada' },
-  adaga: { target: 'espada' },
-  receio: { target: 'medo' },
-  pavor: { target: 'medo' },
-  temor: { target: 'medo' },
-  furia: { target: 'raiva' },
-  odio: { target: 'raiva' },
-  ira: { target: 'raiva' },
-  cansaco: { target: 'sono' },
-  sofrimento: { target: 'dor' },
-  magoa: { target: 'dor' },
-  // Function words
-  porem: { target: 'mas' },
-  contudo: { target: 'mas' },
-  todavia: { target: 'mas' },
-  entretanto: { target: 'mas' },
-  pois: { target: 'porque' },
-  demais: { target: 'muito' },
-  bastante: { target: 'muito' },
-  ali: { target: 'lá' },
-  ate: { target: 'para' },
-  rumo: { target: 'para' },
-  minha: { target: 'meu' },
-  meus: { target: 'meu' },
-  minhas: { target: 'meu' },
-  tua: { target: 'teu' },
-  teus: { target: 'teu' },
-  tuas: { target: 'teu' },
-  sua: { target: 'seu' },
-  seus: { target: 'seu' },
-  suas: { target: 'seu' },
-  nossa: { target: 'nosso' },
-  nossos: { target: 'nosso' },
-  nossas: { target: 'nosso' },
-  esta: { target: 'este' },
-  esse: { target: 'este' },
-  essa: { target: 'este' },
-  aquela: { target: 'aquele' },
-  com: { target: 'com' },
+  garoto: { targets: ['menino', 'garoto', 'criança', 'pessoa'] },
+  menino: { targets: ['menino', 'criança', 'garoto', 'pessoa'] },
+  menina: { targets: ['menina', 'criança', 'garota', 'pessoa'] },
+  garota: { targets: ['menina', 'criança', 'pessoa'] },
+  jovem: { targets: ['jovem', 'criança', 'pessoa'] },
+  filho: { targets: ['filho', 'criança'] },
+  filha: { targets: ['filha', 'filho', 'criança'] },
+  homem: { targets: ['homem', 'pessoa'] },
+  mulher: { targets: ['mulher', 'pessoa'] },
+  humano: { targets: ['humano', 'pessoa'] },
+  oceano: { targets: ['oceano', 'mar'] },
+  astro: { targets: ['estrela'] },
+  escuridao: { targets: ['escuridão', 'noite', 'sombra'] },
+  trevas: { targets: ['noite', 'sombra'] },
+  brisa: { targets: ['brisa', 'vento'] },
+  vendaval: { targets: ['vento'] },
+  mata: { targets: ['floresta', 'mata', 'bosque'] },
+  bosque: { targets: ['bosque', 'floresta'] },
+  selva: { targets: ['selva', 'floresta'] },
+  monte: { targets: ['monte', 'montanha'] },
+  serra: { targets: ['montanha'] },
+  pico: { targets: ['montanha'] },
+  rocha: { targets: ['pedra', 'rocha', 'montanha'] },
+  amanhecer: { targets: ['aurora', 'manhã'] },
+  alvorada: { targets: ['aurora'] },
+  manha: { targets: ['manhã', 'aurora', 'dia'] },
+  musica: { targets: ['música', 'canção'] },
+  melodia: { targets: ['canção', 'música'] },
+  hino: { targets: ['hino', 'canção'] },
+  idioma: { targets: ['idioma', 'língua'] },
+  fala: { targets: ['língua', 'voz'] },
+  termo: { targets: ['palavra'] },
+  discurso: { targets: ['palavra'] },
+  poema: { targets: ['poema', 'verso'] },
+  estrofe: { targets: ['verso'] },
+  tomo: { targets: ['livro'] },
+  caderno: { targets: ['livro'] },
+  obra: { targets: ['livro'] },
+  bilhete: { targets: ['carta'] },
+  mensagem: { targets: ['mensagem', 'carta'] },
+  professor: { targets: ['professor', 'mestre'] },
+  sabio: { targets: ['sábio', 'mestre'] },
+  guia: { targets: ['guia', 'mestre'] },
+  companheiro: { targets: ['companheiro', 'amigo'] },
+  colega: { targets: ['amigo'] },
+  irmao: { targets: ['irmão', 'amigo'] },
+  irma: { targets: ['irmã', 'irmão', 'amigo'] },
+  nacao: { targets: ['nação', 'povo'] },
+  gente: { targets: ['gente', 'povo', 'pessoa'] },
+  comunidade: { targets: ['povo'] },
+  vila: { targets: ['vila', 'cidade'] },
+  aldeia: { targets: ['aldeia', 'cidade'] },
+  metropole: { targets: ['cidade'] },
+  lar: { targets: ['lar', 'casa'] },
+  morada: { targets: ['casa'] },
+  residencia: { targets: ['casa'] },
+  peito: { targets: ['peito', 'coração'] },
+  alma: { targets: ['alma', 'coração'] },
+  espirito: { targets: ['espírito', 'alma', 'coração'] },
+  lembranca: { targets: ['lembrança', 'memória'] },
+  recordacao: { targets: ['memória'] },
+  estrada: { targets: ['estrada', 'caminho'] },
+  trilha: { targets: ['trilha', 'caminho'] },
+  rota: { targets: ['caminho'] },
+  senda: { targets: ['caminho'] },
+  lamina: { targets: ['espada'] },
+  adaga: { targets: ['espada'] },
+  receio: { targets: ['medo'] },
+  pavor: { targets: ['medo'] },
+  temor: { targets: ['medo'] },
+  furia: { targets: ['raiva'] },
+  odio: { targets: ['ódio', 'raiva'] },
+  ira: { targets: ['raiva'] },
+  cansaco: { targets: ['sono'] },
+  sofrimento: { targets: ['dor'] },
+  magoa: { targets: ['dor'] },
+  // Function words & pronouns
+  porem: { targets: ['mas'] },
+  contudo: { targets: ['mas'] },
+  todavia: { targets: ['mas'] },
+  entretanto: { targets: ['mas'] },
+  pois: { targets: ['porque', 'pois'] },
+  demais: { targets: ['muito'] },
+  bastante: { targets: ['muito'] },
+  ali: { targets: ['lá', 'ali'] },
+  ate: { targets: ['até', 'para'] },
+  rumo: { targets: ['para'] },
+  tu: { targets: ['tu', 'você'] },
+  voce: { targets: ['você', 'tu'] },
+  voces: { targets: ['vocês', 'vós'] },
+  vos: { targets: ['vós', 'vocês'] },
+  minha: { targets: ['minha', 'meu'] },
+  meus: { targets: ['meus', 'meu'] },
+  minhas: { targets: ['minhas', 'meu'] },
+  tua: { targets: ['tua', 'teu'] },
+  teus: { targets: ['teus', 'teu'] },
+  tuas: { targets: ['tuas', 'teu'] },
+  sua: { targets: ['sua', 'seu'] },
+  seus: { targets: ['seus', 'seu'] },
+  suas: { targets: ['suas', 'seu'] },
+  nossa: { targets: ['nossa', 'nosso'] },
+  nossos: { targets: ['nossos', 'nosso'] },
+  nossas: { targets: ['nossas', 'nosso'] },
+  esta: { targets: ['esta', 'este'] },
+  esse: { targets: ['esse', 'este'] },
+  essa: { targets: ['essa', 'este'] },
+  aquela: { targets: ['aquela', 'aquele'] },
 };
 
 const STATE_IDIOM_NOUNS = new Set([
@@ -760,6 +893,15 @@ const STATE_IDIOM_NOUNS = new Set([
   'raiva',
   'sono',
   'dor',
+  'saudade',
+  'vergonha',
+  'pressa',
+  'coragem',
+  'esperanca',
+  'fe',
+  'ciume',
+  'culpa',
+  'duvida',
   'receio',
   'pavor',
   'temor',
@@ -780,6 +922,7 @@ const GOVERNING_DE_VERBS = new Set([
   'recordar',
   'necessitar',
   'carecer',
+  'depender',
 ]);
 
 const VS_INVERTIBLE_VERBS = new Set([
@@ -790,8 +933,36 @@ const VS_INVERTIBLE_VERBS = new Set([
   'existir',
   'viver',
   'ir',
+  'vir',
+  'voltar',
+  'partir',
+  'sair',
+  'entrar',
+  'passar',
+  'surgir',
+  'aparecer',
+  'desaparecer',
+  'nascer',
+  'morrer',
+  'acontecer',
+  'ocorrer',
+  'comecar',
+  'terminar',
+  'acabar',
   'correr',
   'caminhar',
+  'voar',
+  'dormir',
+  'acordar',
+  'despertar',
+  'restar',
+  'faltar',
+  'ficar',
+  'permanecer',
+  'crescer',
+  'mudar',
+  'subir',
+  'descer',
 ]);
 
 const PROCLITIC_TO_OBJECT: Record<string, string> = {
@@ -829,32 +1000,46 @@ const ENCLITIC_SUFFIX_TO_OBJECT: Record<string, string> = {
   nas: 'elas',
 };
 
-const COMITATIVE_PRONOUN_FUSION: Record<string, { ptPronoun: string; lcForm: string }> = {
-  comigo: { ptPronoun: 'eu', lcForm: 'Hena-rēna' },
-  contigo: { ptPronoun: 'tu', lcForm: 'Hena-tūla' },
-  consigo: { ptPronoun: 'ele', lcForm: 'Hena-sēru' },
-  conosco: { ptPronoun: 'nós', lcForm: 'Hena-nōmin' },
-  convosco: { ptPronoun: 'vocês', lcForm: 'Hena-tūlis' },
-};
-
+// Official OCL Company Particle (Hena-) oblique pronoun fusions
 const OBLIQUE_AFTER_COM: Record<string, { ptPronoun: string; lcForm: string }> = {
-  mim: { ptPronoun: 'eu', lcForm: 'Hena-rēna' },
-  eu: { ptPronoun: 'eu', lcForm: 'Hena-rēna' },
-  ti: { ptPronoun: 'tu', lcForm: 'Hena-tūla' },
-  tu: { ptPronoun: 'tu', lcForm: 'Hena-tūla' },
-  voce: { ptPronoun: 'você', lcForm: 'Hena-tūla' },
-  si: { ptPronoun: 'ele', lcForm: 'Hena-sēru' },
-  ele: { ptPronoun: 'ele', lcForm: 'Hena-sēru' },
-  ela: { ptPronoun: 'ela', lcForm: 'Hena-sēra' },
-  nos: { ptPronoun: 'nós', lcForm: 'Hena-nōmin' },
-  voces: { ptPronoun: 'vocês', lcForm: 'Hena-tūlis' },
-  eles: { ptPronoun: 'eles', lcForm: 'Hena-sēruis' },
-  elas: { ptPronoun: 'elas', lcForm: 'Hena-sērais' },
+  mim: { ptPronoun: 'mim', lcForm: 'Henani' },
+  eu: { ptPronoun: 'eu', lcForm: 'Henani' },
+  ti: { ptPronoun: 'ti', lcForm: 'Henanti' },
+  tu: { ptPronoun: 'tu', lcForm: 'Henanti' },
+  voce: { ptPronoun: 'você', lcForm: 'Henanti' },
+  ele: { ptPronoun: 'ele', lcForm: 'Henanofi' },
+  ela: { ptPronoun: 'ela', lcForm: 'Henanasi' },
+  si: { ptPronoun: 'si', lcForm: 'Henasui' },
+  nos: { ptPronoun: 'nós', lcForm: 'Henanoni' },
+  vos: { ptPronoun: 'vós', lcForm: 'Henauri' },
+  voces: { ptPronoun: 'vocês', lcForm: 'Henauri' },
+  eles: { ptPronoun: 'eles', lcForm: 'Henanaei' },
+  elas: { ptPronoun: 'elas', lcForm: 'Henanaei' },
 };
 
 const PT_ARTICLES = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas']);
-const PT_SUBJECT_PRONOUNS = new Set(['eu', 'tu', 'voce', 'ele', 'ela', 'nos', 'voces', 'eles', 'elas']);
-const CLAUSE_SPLIT_CONJUNCTIONS = new Set(['e', 'mas', 'porque', 'ou', 'porem', 'contudo', 'todavia', 'entretanto']);
+const PT_SUBJECT_PRONOUNS = new Set([
+  'eu',
+  'tu',
+  'voce',
+  'ele',
+  'ela',
+  'nos',
+  'vos',
+  'voces',
+  'eles',
+  'elas',
+]);
+const CLAUSE_SPLIT_CONJUNCTIONS = new Set([
+  'e',
+  'mas',
+  'porque',
+  'ou',
+  'porem',
+  'contudo',
+  'todavia',
+  'entretanto',
+]);
 
 interface NounResolution {
   entry: LexiconEntry;
@@ -949,9 +1134,16 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
     }
   }
 
-  const lookupNounDirect = (candidate: string): { entry: LexiconEntry; plural: boolean } | undefined => {
+  const lookupNounDirect = (
+    candidate: string,
+  ): { entry: LexiconEntry; plural: boolean } | undefined => {
     const low = candidate.toLowerCase();
-    return nounMap.get(low) ?? nounAsciiMap.get(stripDiacritics(low));
+    const exact = nounMap.get(low);
+    if (exact) return exact;
+    if (canUseAsciiFallback(low)) {
+      return nounAsciiMap.get(stripDiacritics(low));
+    }
+    return undefined;
   };
 
   const lookupNounByLemmaOrSynonym = (
@@ -962,9 +1154,14 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
     const ascii = stripDiacritics(stem);
     const syn = PT_SYNONYMS[ascii];
     if (syn && !syn.particle) {
-      const hit = lookupNounDirect(syn.target);
-      if (hit) {
-        return { entry: hit.entry, rule: `Sinônimo conceitual (PT-BR: ${stem} → ${hit.entry.pt})` };
+      for (const target of syn.targets) {
+        const hit = lookupNounDirect(target);
+        if (hit) {
+          return {
+            entry: hit.entry,
+            rule: `Sinônimo conceitual (PT-BR: ${stem} → ${hit.entry.pt})`,
+          };
+        }
       }
     }
     return undefined;
@@ -988,13 +1185,100 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
     const low = word.toLowerCase();
     const ascii = stripDiacritics(low);
 
-    // Stage 1: Exact / accent-free lookup
-    const exact = nounMap.get(low) ?? nounAsciiMap.get(ascii);
+    // Stage 1: Exact / safe accent-free lookup
+    const exact = nounMap.get(low) ?? (canUseAsciiFallback(low) ? nounAsciiMap.get(ascii) : undefined);
     if (exact) {
       return { entry: exact.entry, plural: exact.plural, rules: [] };
     }
 
-    // Stage 2A: Portuguese Diminutives (-zinho/-zinha/-inho/-inha + plurals)
+    // Stage 2A: Plural & Feminine lemmatization (run -ões/-ães BEFORE augmentatives so corações -> coração)
+    const lemmatizedCandidates: Array<{ cand: string; plural: boolean; note: string }> = [];
+    if (ascii.endsWith('oes') || ascii.endsWith('aes')) {
+      lemmatizedCandidates.push({
+        cand: `${ascii.slice(0, -3)}ao`,
+        plural: true,
+        note: 'Lematização plural (-ões/-ães → -ão)',
+      });
+    }
+    if (ascii.endsWith('ais') && ascii.length > 4) {
+      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -3)}al`, plural: true, note: 'Lematização plural (-ais → -al)' });
+    }
+    if (ascii.endsWith('eis') && ascii.length > 4) {
+      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -3)}el`, plural: true, note: 'Lematização plural (-éis → -el)' });
+      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -3)}il`, plural: true, note: 'Lematização plural (-eis → -il)' });
+    }
+    if (ascii.endsWith('ois') && ascii.length > 4) {
+      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -3)}ol`, plural: true, note: 'Lematização plural (-óis → -ol)' });
+    }
+    if (ascii.endsWith('uis') && ascii.length > 4) {
+      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -3)}ul`, plural: true, note: 'Lematização plural (-uis → -ul)' });
+    }
+    if (ascii.endsWith('is') && ascii.length > 3) {
+      lemmatizedCandidates.push({
+        cand: `${ascii.slice(0, -2)}l`,
+        plural: true,
+        note: 'Lematização plural (-is → -l)',
+      });
+    }
+    if (ascii.endsWith('ns') && ascii.length > 3) {
+      lemmatizedCandidates.push({
+        cand: `${ascii.slice(0, -2)}m`,
+        plural: true,
+        note: 'Lematização plural (-ns → -m)',
+      });
+    }
+    if (ascii.endsWith('es') && ascii.length > 3) {
+      lemmatizedCandidates.push({
+        cand: ascii.slice(0, -2),
+        plural: true,
+        note: 'Lematização plural (-es → raiz)',
+      });
+    }
+    if (ascii.endsWith('s') && ascii.length > 2) {
+      const singular = ascii.slice(0, -1);
+      lemmatizedCandidates.push({
+        cand: singular,
+        plural: true,
+        note: 'Lematização plural (-s → raiz)',
+      });
+      if (singular.endsWith('a')) {
+        lemmatizedCandidates.push({
+          cand: `${singular.slice(0, -1)}o`,
+          plural: true,
+          note: 'Lematização feminino plural (-as → -o)',
+        });
+      }
+    }
+    if (ascii.endsWith('ora')) {
+      lemmatizedCandidates.push({
+        cand: ascii.slice(0, -1),
+        plural: false,
+        note: 'Lematização feminina (-ora → -or)',
+      });
+    }
+    if (ascii.endsWith('a') && ascii.length > 2) {
+      lemmatizedCandidates.push({
+        cand: `${ascii.slice(0, -1)}o`,
+        plural: false,
+        note: 'Lematização feminina (-a → -o)',
+      });
+      lemmatizedCandidates.push({
+        cand: `${ascii.slice(0, -1)}ao`,
+        plural: false,
+        note: 'Lematização feminina (-ã → -ão)',
+      });
+    }
+
+    for (const item of lemmatizedCandidates) {
+      const hit = lookupNounByLemmaOrSynonym(item.cand);
+      if (hit) {
+        const rules = [item.note];
+        if (hit.rule) rules.push(hit.rule);
+        return { entry: hit.entry, plural: item.plural, rules };
+      }
+    }
+
+    // Stage 3A: Portuguese Diminutives (-zinho/-zinha/-inho/-inha + plurals)
     const dimMatch = ascii.match(/^(.+?)(zinh|inh)(o|a)(s)?$/);
     if (dimMatch && dimMatch[1].length >= 2) {
       const baseStem = dimMatch[1];
@@ -1009,7 +1293,7 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
       }
     }
 
-    // Stage 2B: Portuguese Augmentatives (-zão/-zona/-zões/-zonas/-ão/-ona/-ões/-onas)
+    // Stage 3B: Portuguese Augmentatives (-zão/-zona/-zões/-zonas/-ão/-ona/-ões/-onas)
     const augMatch = ascii.match(/^(.+?)(zao|zoes|zona|zonas|ao|oes|ona|onas)$/);
     if (augMatch && augMatch[1].length >= 2) {
       const baseStem = augMatch[1];
@@ -1025,54 +1309,18 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
       }
     }
 
-    // Stage 2C: Plural & Feminine lemmatization
-    const lemmatizedCandidates: Array<{ cand: string; plural: boolean; note: string }> = [];
-    if (ascii.endsWith('oes') || ascii.endsWith('aes')) {
-      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -3)}ao`, plural: true, note: 'Lematização plural (-ões/-ães → -ão)' });
-    }
-    if (ascii.endsWith('is') && ascii.length > 3) {
-      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -2)}l`, plural: true, note: 'Lematização plural (-is → -l)' });
-    }
-    if (ascii.endsWith('ns') && ascii.length > 3) {
-      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -2)}m`, plural: true, note: 'Lematização plural (-ns → -m)' });
-    }
-    if (ascii.endsWith('es') && ascii.length > 3) {
-      lemmatizedCandidates.push({ cand: ascii.slice(0, -2), plural: true, note: 'Lematização plural (-es → raiz)' });
-    }
-    if (ascii.endsWith('s') && ascii.length > 2) {
-      const singular = ascii.slice(0, -1);
-      lemmatizedCandidates.push({ cand: singular, plural: true, note: 'Lematização plural (-s → raiz)' });
-      if (singular.endsWith('a')) {
-        lemmatizedCandidates.push({ cand: `${singular.slice(0, -1)}o`, plural: true, note: 'Lematização feminino plural (-as → -o)' });
-      }
-    }
-    if (ascii.endsWith('ora')) {
-      lemmatizedCandidates.push({ cand: ascii.slice(0, -1), plural: false, note: 'Lematização feminina (-ora → -or)' });
-    }
-    if (ascii.endsWith('a') && ascii.length > 2) {
-      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -1)}o`, plural: false, note: 'Lematização feminina (-a → -o)' });
-      lemmatizedCandidates.push({ cand: `${ascii.slice(0, -1)}ao`, plural: false, note: 'Lematização feminina (-ã → -ão)' });
-    }
-
-    for (const item of lemmatizedCandidates) {
-      const hit = lookupNounByLemmaOrSynonym(item.cand);
-      if (hit) {
-        const rules = [item.note];
-        if (hit.rule) rules.push(hit.rule);
-        return { entry: hit.entry, plural: item.plural, rules };
-      }
-    }
-
-    // Stage 4: Direct Synonym fallback
+    // Stage 5: Direct Synonym fallback (strictly validated against data.lexico)
     const directSyn = PT_SYNONYMS[ascii];
     if (directSyn && !directSyn.particle) {
-      const hit = lookupNounDirect(directSyn.target);
-      if (hit) {
-        return {
-          entry: hit.entry,
-          plural: hit.plural,
-          rules: [`Sinônimo conceitual (PT-BR: ${word} → ${hit.entry.pt})`],
-        };
+      for (const target of directSyn.targets) {
+        const hit = lookupNounDirect(target);
+        if (hit) {
+          return {
+            entry: hit.entry,
+            plural: hit.plural,
+            rules: [`Sinônimo conceitual (PT-BR: ${word} → ${hit.entry.pt})`],
+          };
+        }
       }
     }
 
@@ -1095,11 +1343,13 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
     }
     const syn = PT_SYNONYMS[infinitiveAscii];
     if (syn && !syn.particle) {
-      const targetEntry = verbLemmaMap.get(stripDiacritics(syn.target));
-      if (targetEntry) {
-        const rules = extraNote ? [extraNote] : [];
-        rules.push(`Sinônimo conceitual (PT-BR: ${sourceWord} → ${targetEntry.pt})`);
-        return { entry: targetEntry, tense, rules };
+      for (const target of syn.targets) {
+        const targetEntry = verbLemmaMap.get(stripDiacritics(target));
+        if (targetEntry) {
+          const rules = extraNote ? [extraNote] : [];
+          rules.push(`Sinônimo conceitual (PT-BR: ${sourceWord} → ${targetEntry.pt})`);
+          return { entry: targetEntry, tense, rules };
+        }
       }
     }
     return undefined;
@@ -1109,14 +1359,7 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
     const low = word.toLowerCase();
     const ascii = stripDiacritics(low);
 
-    // Stage 1: Exact / accent-free lookup in lexicon verbMap
-    // Guard: "e" without accent is conjunction, only "é" is verb ser!
-    if (low !== 'e' && low !== 'a') {
-      const exact = verbMap.get(low) ?? (ascii !== 'e' && ascii !== 'a' && ascii !== 'esta' && ascii !== 'ha' ? verbAsciiMap.get(ascii) : undefined);
-      if (exact) {
-        return { entry: exact.entry, tense: forcedTense ?? exact.tense, rules: [] };
-      }
-    }
+    // Stage 1: Exact / safe accent-free lookup in lexicon verbMap
     if (low === 'é') {
       const ser = verbLemmaMap.get('ser');
       if (ser) return { entry: ser, tense: forcedTense ?? 'pres', rules: [] };
@@ -1125,19 +1368,29 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
       const estar = verbLemmaMap.get('estar');
       if (estar) return { entry: estar, tense: forcedTense ?? 'pres', rules: [] };
     }
+    if (low === 'dá') {
+      const dar = verbLemmaMap.get('dar');
+      if (dar) return { entry: dar, tense: forcedTense ?? 'pres', rules: [] };
+    }
     if (low === 'há') {
-      const existir = verbLemmaMap.get('existir');
+      const existir = verbLemmaMap.get('existir') ?? verbLemmaMap.get('ter');
       if (existir) {
         return {
           entry: existir,
           tense: forcedTense ?? 'pres',
-          rules: ['Reescrita existencial: há → existir'],
+          rules: [`Reescrita existencial: há → ${existir.pt}`],
         };
       }
     }
 
-    // Stage 3A: Curated irregular verb lookup
-    if (low !== 'e' && low !== 'esta' && low !== 'ha') {
+    const exact =
+      verbMap.get(low) ?? (canUseAsciiFallback(low) ? verbAsciiMap.get(ascii) : undefined);
+    if (exact) {
+      return { entry: exact.entry, tense: forcedTense ?? exact.tense, rules: [] };
+    }
+
+    // Stage 4A: Curated irregular verb lookup (respecting accent-sensitive pairs)
+    if (canUseAsciiFallback(low)) {
       const irr = PT_IRREGULAR_VERBS[ascii];
       if (irr) {
         const hit = resolveVerbByInfinitive(
@@ -1150,19 +1403,21 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
       }
     }
 
-    // Stage 3B: Direct infinitive synonym (e.g. enxergar -> ver)
+    // Stage 4B: Direct infinitive synonym (e.g. enxergar -> ver)
     const directSyn = PT_SYNONYMS[ascii];
     if (directSyn && !directSyn.particle) {
-      const hit = resolveVerbByInfinitive(
-        stripDiacritics(directSyn.target),
-        forcedTense ?? 'pres',
-        word,
-        `Sinônimo conceitual (PT-BR: ${word} → ${directSyn.target})`,
-      );
-      if (hit) return hit;
+      for (const target of directSyn.targets) {
+        const hit = resolveVerbByInfinitive(
+          stripDiacritics(target),
+          forcedTense ?? 'pres',
+          word,
+          `Sinônimo conceitual (PT-BR: ${word} → ${target})`,
+        );
+        if (hit) return hit;
+      }
     }
 
-    // Stage 3C: Regular Portuguese Verb Stemmer
+    // Stage 4C: Regular Portuguese Verb Stemmer
     const stemRules: Array<{
       re: RegExp;
       conj: 'ar' | 'er' | 'ir';
@@ -1205,24 +1460,45 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
         tense: 'pass',
       },
       // Present -> pres
-      { re: /^(.+?)(o|as|a|amos|am|e|es|emos|em)$/, conj: 'ar', tense: 'pres' },
-      { re: /^(.+?)(o|es|e|emos|em|a|as|amos|am)$/, conj: 'er', tense: 'pres' },
+      {
+        re: /^(.+?)(o|as|a|amos|am|e|es|emos|em)$/,
+        conj: 'ar',
+        tense: 'pres',
+        orthFix: (s) => {
+          const out = [s];
+          if (s.endsWith('gu')) out.push(s.slice(0, -1));
+          if (s.endsWith('qu')) out.push(`${s.slice(0, -2)}c`);
+          return out;
+        },
+      },
+      {
+        re: /^(.+?)(o|es|e|emos|em|a|as|amos|am)$/,
+        conj: 'er',
+        tense: 'pres',
+        orthFix: (s) => {
+          const out = [s];
+          if (s.endsWith('c')) out.push(`${s.slice(0, -1)}c`);
+          return out;
+        },
+      },
       { re: /^(.+?)(o|es|e|imos|em|a|as|amos|am)$/, conj: 'ir', tense: 'pres' },
     ];
 
-    for (const rule of stemRules) {
-      const m = ascii.match(rule.re);
-      if (!m || m[1].length < 2) continue;
-      const stems = rule.orthFix ? rule.orthFix(m[1]) : [m[1]];
-      for (const st of stems) {
-        const inf = `${st}${rule.conj}`;
-        const hit = resolveVerbByInfinitive(
-          inf,
-          forcedTense ?? rule.tense,
-          word,
-          `Lematização verbal automática (${word} → ${inf})`,
-        );
-        if (hit) return hit;
+    if (canUseAsciiFallback(low)) {
+      for (const rule of stemRules) {
+        const m = ascii.match(rule.re);
+        if (!m || m[1].length < 2) continue;
+        const stems = rule.orthFix ? rule.orthFix(m[1]) : [m[1]];
+        for (const st of stems) {
+          const inf = `${st}${rule.conj}`;
+          const hit = resolveVerbByInfinitive(
+            inf,
+            forcedTense ?? rule.tense,
+            word,
+            `Lematização verbal automática (${word} → ${inf})`,
+          );
+          if (hit) return hit;
+        }
       }
     }
 
@@ -1242,8 +1518,9 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
       };
     }
 
-    // Stage 1: Exact / accent-free
-    const exact = adjMap.get(low) ?? adjAsciiMap.get(ascii);
+    // Stage 1: Exact / safe accent-free
+    const exact =
+      adjMap.get(low) ?? (canUseAsciiFallback(low) ? adjAsciiMap.get(ascii) : undefined);
     if (exact) return { entry: exact, rules: [] };
 
     // Stage 2: Feminine / Plural normalization
@@ -1259,6 +1536,15 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
     }
     if (ascii.endsWith('ora')) {
       candidates.push({ cand: `${ascii.slice(0, -3)}or`, note: 'Lematização adjetival (-ora → -or)' });
+    }
+    if (ascii.endsWith('esa')) {
+      candidates.push({ cand: `${ascii.slice(0, -3)}es`, note: 'Lematização adjetival (-esa → -ês)' });
+    }
+    if (ascii.endsWith('ais') && ascii.length > 4) {
+      candidates.push({ cand: `${ascii.slice(0, -3)}al`, note: 'Lematização plural adjetival (-ais → -al)' });
+    }
+    if (ascii.endsWith('eis') && ascii.length > 4) {
+      candidates.push({ cand: `${ascii.slice(0, -3)}el`, note: 'Lematização plural adjetival (-éis → -el)' });
     }
     if (ascii.endsWith('is') && ascii.length > 3) {
       candidates.push({ cand: `${ascii.slice(0, -2)}l`, note: 'Lematização plural adjetival (-is → -l)' });
@@ -1283,26 +1569,33 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
       const syn = PT_SYNONYMS[c.cand];
       if (syn) {
         if (syn.particle) {
-          return { particle: syn.particle, rules: [c.note, `Modificador de escala (${word} → ${syn.particle})`] };
-        }
-        const synHit = adjAsciiMap.get(stripDiacritics(syn.target));
-        if (synHit) {
           return {
-            entry: synHit,
-            rules: [c.note, `Sinônimo conceitual (PT-BR: ${word} → ${synHit.pt})`],
+            particle: syn.particle,
+            rules: [c.note, `Modificador de escala (${word} → ${syn.particle})`],
           };
+        }
+        for (const target of syn.targets) {
+          const synHit = adjAsciiMap.get(stripDiacritics(target));
+          if (synHit) {
+            return {
+              entry: synHit,
+              rules: [c.note, `Sinônimo conceitual (PT-BR: ${word} → ${synHit.pt})`],
+            };
+          }
         }
       }
     }
 
-    // Stage 4: Direct Synonym
+    // Stage 5: Direct Synonym (strictly validated against data.lexico)
     if (synDirect && !synDirect.particle) {
-      const synHit = adjAsciiMap.get(stripDiacritics(synDirect.target));
-      if (synHit) {
-        return {
-          entry: synHit,
-          rules: [`Sinônimo conceitual (PT-BR: ${word} → ${synHit.pt})`],
-        };
+      for (const target of synDirect.targets) {
+        const synHit = adjAsciiMap.get(stripDiacritics(target));
+        if (synHit) {
+          return {
+            entry: synHit,
+            rules: [`Sinônimo conceitual (PT-BR: ${word} → ${synHit.pt})`],
+          };
+        }
       }
     }
 
@@ -1312,17 +1605,21 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
   const resolveOther = (word: string): { entry: LexiconEntry; rules: string[] } | undefined => {
     const low = word.toLowerCase();
     const ascii = stripDiacritics(low);
-    const exact = otherMap.get(low) ?? (low !== 'é' && low !== 'está' ? otherAsciiMap.get(ascii) : undefined);
+    const exact =
+      otherMap.get(low) ?? (canUseAsciiFallback(low) ? otherAsciiMap.get(ascii) : undefined);
     if (exact) return { entry: exact, rules: [] };
 
     const syn = PT_SYNONYMS[ascii];
     if (syn && !syn.particle) {
-      const target = otherMap.get(syn.target.toLowerCase()) ?? otherAsciiMap.get(stripDiacritics(syn.target));
-      if (target) {
-        return {
-          entry: target,
-          rules: [`Sinônimo conceitual (PT-BR: ${word} → ${target.pt})`],
-        };
+      for (const target of syn.targets) {
+        const targetEntry =
+          otherMap.get(target.toLowerCase()) ?? otherAsciiMap.get(stripDiacritics(target));
+        if (targetEntry) {
+          return {
+            entry: targetEntry,
+            rules: [`Sinônimo conceitual (PT-BR: ${word} → ${targetEntry.pt})`],
+          };
+        }
       }
     }
     return undefined;
@@ -1351,7 +1648,6 @@ function buildPtLookupIndex(data: OclLexiconData): PtLookupIndex {
 
 function restoreEncliticVerbBase(verbPart: string, suffix: string): string {
   const low = verbPart.toLowerCase();
-  // Handle -lo/-la/-los/-las where infinitive -r was dropped and accent added (vê-lo -> ver, amá-lo -> amar, esquecê-lo -> esquecer)
   if (/^l[oa]s?$/.test(suffix)) {
     if (low === 'vê' || low === 've') return 'ver';
     if (low === 'pô' || low === 'po') return 'pôr';
@@ -1367,12 +1663,29 @@ function isIrPresentAux(word: string): boolean {
   return ['vou', 'vais', 'vai', 'vamos', 'vao'].includes(stripDiacritics(word));
 }
 
+function isIrImperfectAux(word: string): boolean {
+  return ['ia', 'ias', 'iamos', 'iam'].includes(stripDiacritics(word));
+}
+
 function getEstarAuxTense(word: string): VerbTense | null {
-  const ascii = stripDiacritics(word);
-  if (['estou', 'estas', 'esta', 'estamos', 'estao'].includes(ascii) && word.toLowerCase() !== 'esta') {
+  const low = word.toLowerCase();
+  const ascii = stripDiacritics(low);
+  if (['estou', 'estas', 'esta', 'estamos', 'estao'].includes(ascii) && low !== 'esta') {
     return 'pres';
   }
-  if (['estava', 'estavas', 'estavamos', 'estavam', 'estive', 'estiveste', 'esteve', 'estivemos', 'estiveram'].includes(ascii)) {
+  if (
+    [
+      'estava',
+      'estavas',
+      'estavamos',
+      'estavam',
+      'estive',
+      'estiveste',
+      'esteve',
+      'estivemos',
+      'estiveram',
+    ].includes(ascii)
+  ) {
     return 'pass';
   }
   if (['estarei', 'estaras', 'estara', 'estaremos', 'estarao'].includes(ascii)) {
@@ -1384,7 +1697,21 @@ function getEstarAuxTense(word: string): VerbTense | null {
 function getTerHaverAuxTense(word: string): VerbTense | null {
   const ascii = stripDiacritics(word);
   if (['tenho', 'tens', 'tem', 'temos'].includes(ascii)) return 'pres';
-  if (['tinha', 'tinhas', 'tinhamos', 'tinham', 'tive', 'tiveste', 'teve', 'tivemos', 'tiveram', 'havia', 'haviam'].includes(ascii)) {
+  if (
+    [
+      'tinha',
+      'tinhas',
+      'tinhamos',
+      'tinham',
+      'tive',
+      'tiveste',
+      'teve',
+      'tivemos',
+      'tiveram',
+      'havia',
+      'haviam',
+    ].includes(ascii)
+  ) {
     return 'pass';
   }
   if (['terei', 'teras', 'tera', 'teremos', 'terao'].includes(ascii)) return 'fut';
@@ -1405,7 +1732,26 @@ function isPortugueseGerund(word: string, idx: PtLookupIndex): boolean {
 
 function isPortugueseParticiple(word: string, idx: PtLookupIndex): boolean {
   const ascii = stripDiacritics(word);
-  if (['visto', 'feito', 'dito', 'escrito', 'aberto', 'posto', 'sido', 'tido', 'estado', 'ido'].includes(ascii)) {
+  if (
+    [
+      'visto',
+      'feito',
+      'dito',
+      'escrito',
+      'aberto',
+      'morto',
+      'posto',
+      'coberto',
+      'descoberto',
+      'sido',
+      'tido',
+      'estado',
+      'ido',
+      'dado',
+      'lido',
+      'trazido',
+    ].includes(ascii)
+  ) {
     return Boolean(idx.resolveVerb(word));
   }
   if (!/(ado|ido)$/.test(ascii) || ascii.length < 4) return false;
@@ -1429,18 +1775,35 @@ function tokenIsLikelyVerb(
   }
   const low = tok.text.toLowerCase();
   if (PT_ARTICLES.has(low) || isPtNegation(low)) return false;
-  // Disambiguate homographs like "o caminho", "o sonho" (article + noun -> noun, not 1sg verb!)
   if (prevTok) {
     const prevLow = prevTok.text.toLowerCase();
     const prevAscii = stripDiacritics(prevLow);
     if (
       PT_ARTICLES.has(prevLow) ||
-      ['meu', 'minha', 'teu', 'tua', 'seu', 'sua', 'nosso', 'nossa', 'este', 'esta', 'aquele', 'aquela', 'em', 'de', 'sobre', 'para', 'por', 'com'].includes(prevAscii)
+      [
+        'meu',
+        'minha',
+        'teu',
+        'tua',
+        'seu',
+        'sua',
+        'nosso',
+        'nossa',
+        'este',
+        'esta',
+        'aquele',
+        'aquela',
+        'em',
+        'de',
+        'sobre',
+        'para',
+        'por',
+        'com',
+      ].includes(prevAscii)
     ) {
       if (idx.resolveNoun(tok.text)) return false;
     }
   }
-  // If exact noun/pronoun/conjunction/preposition and not verb
   if (idx.otherMap.has(low) && low !== 'é') return false;
   return Boolean(idx.resolveVerb(tok.text, tok.forcedTense));
 }
@@ -1450,16 +1813,27 @@ function tokenIsLikelyNoun(
   prevTok: NormalizedClauseToken | undefined,
   idx: PtLookupIndex,
 ): boolean {
-  if (tok.forcedRole === 'verb' || tok.forcedRole === 'negation' || tok.forcedRole === 'preposition' || tok.isCliticObject || tok.isParticleDirect) {
+  if (
+    tok.forcedRole === 'verb' ||
+    tok.forcedRole === 'negation' ||
+    tok.forcedRole === 'preposition' ||
+    tok.isCliticObject ||
+    tok.isParticleDirect
+  ) {
     return false;
   }
   const low = tok.text.toLowerCase();
-  if (PT_ARTICLES.has(low) || isPtNegation(low) || PT_SUBJECT_PRONOUNS.has(stripDiacritics(low))) return false;
+  if (
+    PT_ARTICLES.has(low) ||
+    isPtNegation(low) ||
+    PT_SUBJECT_PRONOUNS.has(stripDiacritics(low))
+  ) {
+    return false;
+  }
   const [base] = tok.text.split('-');
   if (prevTok && PT_ARTICLES.has(prevTok.text.toLowerCase())) {
     return Boolean(idx.resolveNoun(base));
   }
-  // Avoid treating pure verbs as nouns
   if (idx.verbMap.has(low) && !idx.nounMap.has(low)) return false;
   return Boolean(idx.resolveNoun(base));
 }
@@ -1477,14 +1851,18 @@ export function normalizePortugueseClause(
   // Step 1: Expand PT-BR contractions & split enclitic hyphenated verbs
   // --------------------------------------------------------------------------
   let tokens: NormalizedClauseToken[] = [];
-  for (const raw of rawTokens) {
+  for (let rIdx = 0; rIdx < rawTokens.length; rIdx++) {
+    const raw = rawTokens[rIdx];
     const low = raw.toLowerCase();
 
-    // 1A: Enclitic hyphenated verbs (e.g., ama-me, diga-nos, vê-lo) — never split Hena- or OCL honorifics
+    // 1A: Enclitic hyphenated verbs (e.g., ama-me, diga-nos, vê-lo) — preserve OCL honorifics & Hena-
     if (raw.includes('-') && !/^hena-/i.test(raw)) {
       const dashParts = raw.split('-');
       const lastSuffix = dashParts[dashParts.length - 1].toLowerCase();
-      if (dashParts.length === 2 && ENCLITIC_SUFFIX_TO_OBJECT[lastSuffix]) {
+      const isHonorificOrPlural =
+        lastSuffix === 'is' ||
+        (HONORIFIC_ORDER as readonly string[]).includes(`-${lastSuffix}`);
+      if (dashParts.length === 2 && !isHonorificOrPlural && ENCLITIC_SUFFIX_TO_OBJECT[lastSuffix]) {
         const restoredVerb = restoreEncliticVerbBase(dashParts[0], lastSuffix);
         if (idx.resolveVerb(restoredVerb)) {
           const objPronoun = ENCLITIC_SUFFIX_TO_OBJECT[lastSuffix];
@@ -1506,7 +1884,23 @@ export function normalizePortugueseClause(
       }
     }
 
-    // 1B: PT-BR Contractions
+    // 1B: Disambiguate "nos" (proclitic object before verb vs contraction "em + os" before noun)
+    if (low === 'nos') {
+      const nextRaw = rawTokens[rIdx + 1];
+      const nextLooksLikeVerb =
+        Boolean(nextRaw) &&
+        (isIrPresentAux(nextRaw) ||
+          isIrImperfectAux(nextRaw) ||
+          Boolean(getEstarAuxTense(nextRaw)) ||
+          Boolean(getTerHaverAuxTense(nextRaw)) ||
+          (Boolean(idx.resolveVerb(nextRaw)) && !idx.resolveNoun(nextRaw)));
+      if (nextLooksLikeVerb) {
+        tokens.push({ text: raw, originalText: raw, extraRules: [] });
+        continue;
+      }
+    }
+
+    // 1C: PT-BR Contractions
     const contraction = PT_CONTRACTIONS[low];
     if (contraction) {
       tokens.push({
@@ -1551,9 +1945,26 @@ export function normalizePortugueseClause(
   const afterIdioms: NormalizedClauseToken[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const cur = tokens[i];
-    const curAscii = stripDiacritics(cur.text);
+    const curLower = cur.text.toLowerCase();
+    const curAscii = stripDiacritics(curLower);
 
-    // 3A: State idioms: "estar com (muito)? <medo|fome|sede|frio|calor|raiva|sono|dor>" -> "sentir/ter + <noun>"
+    // 3A: "a gente" -> "nós"
+    if (
+      curLower === 'a' &&
+      tokens[i + 1] &&
+      stripDiacritics(tokens[i + 1].text) === 'gente'
+    ) {
+      afterIdioms.push({
+        text: matchCase(cur.text, 'nós'),
+        originalText: `${cur.originalText} ${tokens[i + 1].originalText}`,
+        forcedRole: 'subject',
+        extraRules: [...cur.extraRules, 'Reescrita idiomática: a gente → nós'],
+      });
+      i += 1;
+      continue;
+    }
+
+    // 3B: State idioms: "estar com (muito)? <state noun>" -> "sentir/ter + <noun>"
     const estarTense = getEstarAuxTense(cur.text);
     if (estarTense && tokens[i + 1] && stripDiacritics(tokens[i + 1].text) === 'com') {
       let stateIdx = i + 2;
@@ -1567,7 +1978,11 @@ export function normalizePortugueseClause(
       }
       const stateTok = tokens[stateIdx];
       if (stateTok && STATE_IDIOM_NOUNS.has(stripDiacritics(stateTok.text))) {
-        const replacementVerb = idx.verbLemmaMap.has('sentir') ? 'sentir' : 'ter';
+        const replacementVerb = idx.verbLemmaMap.has('sentir')
+          ? 'sentir'
+          : idx.verbLemmaMap.has('ter')
+            ? 'ter'
+            : 'sentir';
         afterIdioms.push({
           text: matchCase(cur.text, replacementVerb),
           originalText: `${cur.originalText} ${tokens[i + 1].originalText}`,
@@ -1587,7 +2002,7 @@ export function normalizePortugueseClause(
       }
     }
 
-    // 3B: Obligation idioms: "ter que / ter de + infinitive" -> "dever/precisar + infinitive"
+    // 3C: Obligation idioms: "ter que / ter de + infinitive" -> "dever/precisar + infinitive"
     const terTense = getTerHaverAuxTense(cur.text);
     if (
       terTense &&
@@ -1596,7 +2011,11 @@ export function normalizePortugueseClause(
       tokens[i + 2] &&
       isPortugueseInfinitive(tokens[i + 2].text, idx)
     ) {
-      const modalVerb = idx.verbLemmaMap.has('dever') ? 'dever' : 'precisar';
+      const modalVerb = idx.verbLemmaMap.has('dever')
+        ? 'dever'
+        : idx.verbLemmaMap.has('precisar')
+          ? 'precisar'
+          : 'dever';
       afterIdioms.push({
         text: matchCase(cur.text, modalVerb),
         originalText: `${cur.originalText} ${tokens[i + 1].originalText}`,
@@ -1607,20 +2026,21 @@ export function normalizePortugueseClause(
           `Reescrita idiomática: ${cur.text.toLowerCase()} ${tokens[i + 1].text.toLowerCase()} → ${modalVerb}`,
         ],
       });
-      i += 1; // skip "que"/"de", leave infinitive to be processed next
+      i += 1;
       continue;
     }
 
-    // 3C: Existential idioms: "há / havia / haverá" -> "existir"
-    if (cur.text.toLowerCase() === 'há' || ['havia', 'houve', 'havera'].includes(curAscii)) {
+    // 3D: Existential idioms: "há / havia / houve / haverá" -> "existir" (or "ter")
+    if (curLower === 'há' || ['havia', 'houve', 'havera'].includes(curAscii)) {
       const exTense: VerbTense =
-        cur.text.toLowerCase() === 'há' ? 'pres' : curAscii === 'havera' ? 'fut' : 'pass';
+        curLower === 'há' ? 'pres' : curAscii === 'havera' ? 'fut' : 'pass';
+      const exVerb = idx.verbLemmaMap.has('existir') ? 'existir' : 'ter';
       afterIdioms.push({
-        text: matchCase(cur.text, 'existir'),
+        text: matchCase(cur.text, exVerb),
         originalText: cur.originalText,
         forcedTense: exTense,
         forcedRole: 'verb',
-        extraRules: [...cur.extraRules, `Reescrita existencial: ${cur.text.toLowerCase()} → existir`],
+        extraRules: [...cur.extraRules, `Reescrita existencial: ${curLower} → ${exVerb}`],
       });
       continue;
     }
@@ -1629,11 +2049,13 @@ export function normalizePortugueseClause(
   }
   tokens = afterIdioms;
 
-  // 3D: Governing preposition elision ("gostar de", "precisar de", "lembrar de", "esquecer de")
+  // 3E: Governing preposition elision ("gostar de", "precisar de", "lembrar de", "esquecer de", "depender de")
   const afterGov: NormalizedClauseToken[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const cur = tokens[i];
-    const resolvedV = tokenIsLikelyVerb(cur, tokens[i - 1], idx) ? idx.resolveVerb(cur.text, cur.forcedTense) : undefined;
+    const resolvedV = tokenIsLikelyVerb(cur, tokens[i - 1], idx)
+      ? idx.resolveVerb(cur.text, cur.forcedTense)
+      : undefined;
     if (
       resolvedV &&
       GOVERNING_DE_VERBS.has(stripDiacritics(resolvedV.entry.pt)) &&
@@ -1647,7 +2069,7 @@ export function normalizePortugueseClause(
           `Regência direta OCL: elisão da preposição gramatical 'de' após '${resolvedV.entry.pt}'`,
         ],
       });
-      i += 1; // drop 'de'
+      i += 1;
       continue;
     }
     afterGov.push(cur);
@@ -1661,7 +2083,7 @@ export function normalizePortugueseClause(
   for (let i = 0; i < tokens.length; i++) {
     const cur = tokens[i];
 
-    // 4A: ir (present) + [optional clitic] + infinitive -> Future (-ra)
+    // 4A: ir (present: vou/vais/vai/vamos/vão) + [optional clitic] + infinitive -> Future (-ra)
     if (isIrPresentAux(cur.text)) {
       const next1 = tokens[i + 1];
       const next2 = tokens[i + 2];
@@ -1687,7 +2109,6 @@ export function normalizePortugueseClause(
         next2 &&
         isPortugueseInfinitive(next2.text, idx)
       ) {
-        // Keep clitic for Step 5 reordering, collapse auxiliary into infinitive
         afterPeriphrastic.push(next1);
         afterPeriphrastic.push({
           ...next2,
@@ -1705,7 +2126,50 @@ export function normalizePortugueseClause(
       }
     }
 
-    // 4B: estar + [optional clitic] + gerund -> Present (estou) / Past -em (estava) / Future -ra (estarei)
+    // 4B: ir (imperfect: ia/ias/íamos/iam) + [optional clitic] + infinitive -> Past (-em)
+    if (isIrImperfectAux(cur.text)) {
+      const next1 = tokens[i + 1];
+      const next2 = tokens[i + 2];
+      if (next1 && isPortugueseInfinitive(next1.text, idx)) {
+        afterPeriphrastic.push({
+          ...next1,
+          text: isCapitalized(cur.text) ? matchCase(cur.text, next1.text) : next1.text,
+          originalText: `${cur.originalText} ${next1.originalText}`,
+          forcedTense: 'pass',
+          forcedRole: 'verb',
+          extraRules: [
+            ...cur.extraRules,
+            ...next1.extraRules,
+            `Tempo analítico (${cur.text.toLowerCase()} + ${next1.text.toLowerCase()}) → Passado absoluto (-em)`,
+          ],
+        });
+        i += 1;
+        continue;
+      }
+      if (
+        next1 &&
+        PROCLITIC_TO_OBJECT[next1.text.toLowerCase()] &&
+        next2 &&
+        isPortugueseInfinitive(next2.text, idx)
+      ) {
+        afterPeriphrastic.push(next1);
+        afterPeriphrastic.push({
+          ...next2,
+          originalText: `${cur.originalText} ${next2.originalText}`,
+          forcedTense: 'pass',
+          forcedRole: 'verb',
+          extraRules: [
+            ...cur.extraRules,
+            ...next2.extraRules,
+            `Tempo analítico (${cur.text.toLowerCase()} + ${next2.text.toLowerCase()}) → Passado absoluto (-em)`,
+          ],
+        });
+        i += 2;
+        continue;
+      }
+    }
+
+    // 4C: estar + [optional clitic] + gerund -> Present / Past (-em) / Future (-ra)
     const estarT = getEstarAuxTense(cur.text);
     if (estarT) {
       const next1 = tokens[i + 1];
@@ -1721,7 +2185,11 @@ export function normalizePortugueseClause(
             ...cur.extraRules,
             ...next1.extraRules,
             `Tempo progressivo (${cur.text.toLowerCase()} + ${next1.text.toLowerCase()}) → ${
-              estarT === 'pass' ? 'Passado absoluto (-em)' : estarT === 'fut' ? 'Futuro absoluto (-ra)' : 'Presente absoluto'
+              estarT === 'pass'
+                ? 'Passado absoluto (-em)'
+                : estarT === 'fut'
+                  ? 'Futuro absoluto (-ra)'
+                  : 'Presente absoluto'
             }`,
           ],
         });
@@ -1744,7 +2212,11 @@ export function normalizePortugueseClause(
             ...cur.extraRules,
             ...next2.extraRules,
             `Tempo progressivo (${cur.text.toLowerCase()} + ${next2.text.toLowerCase()}) → ${
-              estarT === 'pass' ? 'Passado absoluto (-em)' : 'Presente absoluto'
+              estarT === 'pass'
+                ? 'Passado absoluto (-em)'
+                : estarT === 'fut'
+                  ? 'Futuro absoluto (-ra)'
+                  : 'Presente absoluto'
             }`,
           ],
         });
@@ -1753,10 +2225,11 @@ export function normalizePortugueseClause(
       }
     }
 
-    // 4C: ter / haver + past participle -> Past (-em)
+    // 4D: ter / haver + [optional clitic] + past participle -> Past (-em)
     const terT = getTerHaverAuxTense(cur.text);
     if (terT) {
       const next1 = tokens[i + 1];
+      const next2 = tokens[i + 2];
       if (next1 && isPortugueseParticiple(next1.text, idx)) {
         afterPeriphrastic.push({
           ...next1,
@@ -1773,6 +2246,27 @@ export function normalizePortugueseClause(
         i += 1;
         continue;
       }
+      if (
+        next1 &&
+        PROCLITIC_TO_OBJECT[next1.text.toLowerCase()] &&
+        next2 &&
+        isPortugueseParticiple(next2.text, idx)
+      ) {
+        afterPeriphrastic.push(next1);
+        afterPeriphrastic.push({
+          ...next2,
+          originalText: `${cur.originalText} ${next2.originalText}`,
+          forcedTense: 'pass',
+          forcedRole: 'verb',
+          extraRules: [
+            ...cur.extraRules,
+            ...next2.extraRules,
+            `Tempo composto (${cur.text.toLowerCase()} + ${next2.text.toLowerCase()}) → Passado absoluto (-em)`,
+          ],
+        });
+        i += 2;
+        continue;
+      }
     }
 
     afterPeriphrastic.push(cur);
@@ -1785,14 +2279,13 @@ export function normalizePortugueseClause(
   let mainVerbIdx = tokens.findIndex((t, i) => tokenIsLikelyVerb(t, tokens[i - 1], idx));
 
   if (mainVerbIdx !== -1) {
-    // 5A: Move pre-verbal proclitic object pronouns (me, te, se, o, a, lhe, nos, vos, os, as, lhes) to right after main verb
+    // 5A: Move pre-verbal proclitic object pronouns to right after main verb (SVO)
     const movedClitics: NormalizedClauseToken[] = [];
     const keptBefore: NormalizedClauseToken[] = [];
     for (let i = 0; i < mainVerbIdx; i++) {
       const tok = tokens[i];
       const low = tok.text.toLowerCase();
       const objTarget = PROCLITIC_TO_OBJECT[low];
-      // Distinguish "o/a/os/as" as clitic vs article: clitic ONLY when directly before the main verb (or before another clitic before main verb)
       const isAmbiguousArticle = ['o', 'a', 'os', 'as'].includes(low);
       const isAmbiguousNos = low === 'nos' && tok.originalText.toLowerCase() === 'nós';
       const directlyPreVerbal = i === mainVerbIdx - 1;
@@ -1805,7 +2298,6 @@ export function normalizePortugueseClause(
         (!isAmbiguousArticle || directlyPreVerbal) &&
         !tok.forcedRole
       ) {
-        // Also avoid mistaking "nos" from expanded "em + os" or subject "nós"
         if (low === 'nos' && (i === 0 || tok.extraRules.some((r) => r.includes('Contração')))) {
           keptBefore.push(tok);
           continue;
@@ -1842,7 +2334,9 @@ export function normalizePortugueseClause(
       const firstNeg = tokens[negIndices[0]];
       const wasDisplaced = negIndices[0] !== mainVerbIdx - 1;
       const withoutNeg = tokens.filter((_, i) => !negIndices.includes(i));
-      const newVerbIdx = withoutNeg.findIndex((t, i) => tokenIsLikelyVerb(t, withoutNeg[i - 1], idx));
+      const newVerbIdx = withoutNeg.findIndex((t, i) =>
+        tokenIsLikelyVerb(t, withoutNeg[i - 1], idx),
+      );
       if (newVerbIdx !== -1) {
         const negToken: NormalizedClauseToken = {
           text: 'an',
@@ -1879,12 +2373,19 @@ export function normalizePortugueseClause(
   }
 
   // --------------------------------------------------------------------------
-  // Step 6: Inverted VS Subject Reordering ("Chegou a noite" -> "A noite chegou")
+  // Step 6: Inverted VS Subject Reordering ("Chegou a noite fria" -> "A noite fria chegou")
   // --------------------------------------------------------------------------
   mainVerbIdx = tokens.findIndex((t, i) => tokenIsLikelyVerb(t, tokens[i - 1], idx));
   const hasPreVerbalSubject =
     mainVerbIdx > 0 &&
-    tokens.slice(0, mainVerbIdx).some((t) => t.forcedRole !== 'negation' && t.isParticleDirect !== 'an' && t.text.toLowerCase() !== 'ha');
+    tokens
+      .slice(0, mainVerbIdx)
+      .some(
+        (t) =>
+          t.forcedRole !== 'negation' &&
+          t.isParticleDirect !== 'an' &&
+          t.text.toLowerCase() !== 'ha',
+      );
 
   if (mainVerbIdx !== -1 && !hasPreVerbalSubject) {
     const verbTok = tokens[mainVerbIdx];
@@ -1894,21 +2395,40 @@ export function normalizePortugueseClause(
     const nextIdx = mainVerbIdx + 1;
 
     if (isInvertible && nextIdx < tokens.length) {
-      // Capture post-verbal subject NP: [article?] + [pre-adj?] + noun + [post-adj?]
       let npEnd = nextIdx;
       let sawNoun = false;
       if (PT_ARTICLES.has(tokens[npEnd].text.toLowerCase())) {
         npEnd++;
       }
-      if (npEnd < tokens.length && idx.resolveAdj(tokens[npEnd].text) && !idx.resolveNoun(tokens[npEnd].text)) {
+      if (
+        npEnd < tokens.length &&
+        idx.resolveAdj(tokens[npEnd].text) &&
+        !idx.resolveNoun(tokens[npEnd].text)
+      ) {
         npEnd++;
       }
       if (npEnd < tokens.length && tokenIsLikelyNoun(tokens[npEnd], tokens[npEnd - 1], idx)) {
         sawNoun = true;
         npEnd++;
-        // Optional trailing adjective belonging to subject NP
-        if (npEnd < tokens.length && idx.resolveAdj(tokens[npEnd].text) && !tokenIsLikelyVerb(tokens[npEnd], tokens[npEnd - 1], idx)) {
-          npEnd++;
+        // Capture trailing adjective or quality modifier belonging to the subject NP (e.g., "a noite fria")
+        if (npEnd < tokens.length) {
+          const trail = tokens[npEnd];
+          const trailLow = trail.text.toLowerCase();
+          const isTrailingAdj =
+            Boolean(idx.resolveAdj(trail.text)) &&
+            !tokenIsLikelyVerb(trail, tokens[npEnd - 1], idx);
+          // Also capture feminine/masculine quality modifiers whose base exists as a noun (e.g., fria -> frio)
+          const isTrailingQualityMod =
+            !PT_ARTICLES.has(trailLow) &&
+            !isPtNegation(trailLow) &&
+            !idx.otherMap.has(trailLow) &&
+            !tokenIsLikelyVerb(trail, tokens[npEnd - 1], idx) &&
+            Boolean(
+              idx.resolveNoun(trail.text)?.rules.some((r) => r.includes('Lematização feminina')),
+            );
+          if (isTrailingAdj || isTrailingQualityMod) {
+            npEnd++;
+          }
         }
       }
 
@@ -1917,7 +2437,10 @@ export function normalizePortugueseClause(
           ...t,
           extraRules:
             sIdx === 0
-              ? [...t.extraRules, 'Reordenação SVO: sujeito posposto movido para posição inicial (VS → SVO)']
+              ? [
+                  ...t.extraRules,
+                  'Reordenação SVO: sujeito posposto movido para posição inicial (VS → SVO)',
+                ]
               : t.extraRules,
         }));
         const verbCluster = tokens.slice(0, mainVerbIdx + 1).map((t) => ({
@@ -1932,7 +2455,7 @@ export function normalizePortugueseClause(
 
   // --------------------------------------------------------------------------
   // Step 7: Modifier & Adjective Order Normalization
-  //   - Pre-nominal "pequeno/grande" -> Ink / Mö
+  //   - Pre-nominal or post-nominal "pequeno/grande" -> Ink / Mö before Noun
   //   - Pre-nominal descriptive adjectives ("antiga espada") -> Noun + Adjective
   // --------------------------------------------------------------------------
   const afterModifiers: NormalizedClauseToken[] = [];
@@ -1940,6 +2463,7 @@ export function normalizePortugueseClause(
     const cur = tokens[i];
     const next = tokens[i + 1];
 
+    // 7A: Pre-nominal adjective / scale modifier + Noun
     if (
       !cur.forcedRole &&
       !cur.isParticleDirect &&
@@ -1962,7 +2486,6 @@ export function normalizePortugueseClause(
         continue;
       }
       if (adjRes?.entry && !idx.resolveNoun(cur.text)) {
-        // Swap pre-nominal adjective + noun -> Noun + Adjective
         const swappedNoun: NormalizedClauseToken = {
           ...next,
           text: isCapitalized(cur.text) ? capitalize(next.text) : next.text,
@@ -1986,6 +2509,32 @@ export function normalizePortugueseClause(
       }
     }
 
+    // 7B: Post-nominal scale modifier (e.g. "estrela pequena" -> "Ink estrela", "mar grande" -> "Mö mar")
+    if (
+      tokenIsLikelyNoun(cur, tokens[i - 1], idx) &&
+      next &&
+      !next.forcedRole &&
+      !next.isParticleDirect &&
+      !tokenIsLikelyVerb(next, cur, idx)
+    ) {
+      const nextAdjRes = idx.resolveAdj(next.text);
+      if (nextAdjRes?.particle) {
+        afterModifiers.push({
+          text: nextAdjRes.particle,
+          originalText: next.originalText,
+          forcedRole: 'particle',
+          isParticleDirect: nextAdjRes.particle,
+          extraRules: [
+            ...next.extraRules,
+            `Modificador de escala anteposto (${next.text.toLowerCase()} → partícula ${nextAdjRes.particle})`,
+          ],
+        });
+        afterModifiers.push(cur);
+        i += 1;
+        continue;
+      }
+    }
+
     afterModifiers.push(cur);
   }
   tokens = afterModifiers;
@@ -2002,8 +2551,10 @@ export function normalizePortugueseClause(
 // PT-BR -> LC Translator
 // ============================================================================
 
-function splitCoordinatedSubclauses(rawTokens: string[], idx: PtLookupIndex): Array<{ tokens: string[]; conj?: string }> {
-  // Split on coordinating conjunctions (e, mas, porque, ou, etc.) ONLY if there is a verb before AND after
+function splitCoordinatedSubclauses(
+  rawTokens: string[],
+  idx: PtLookupIndex,
+): Array<{ tokens: string[]; conj?: string }> {
   const result: Array<{ tokens: string[]; conj?: string }> = [];
   let start = 0;
 
@@ -2011,11 +2562,28 @@ function splitCoordinatedSubclauses(rawTokens: string[], idx: PtLookupIndex): Ar
     for (let k = from; k < to; k++) {
       const w = rawTokens[k];
       const low = w.toLowerCase();
-      if (PT_ARTICLES.has(low) || isPtNegation(low) || PT_SUBJECT_PRONOUNS.has(stripDiacritics(low))) continue;
-      if (isIrPresentAux(w) || getEstarAuxTense(w) || getTerHaverAuxTense(w)) return true;
+      if (
+        PT_ARTICLES.has(low) ||
+        isPtNegation(low) ||
+        PT_SUBJECT_PRONOUNS.has(stripDiacritics(low))
+      ) {
+        continue;
+      }
+      if (
+        isIrPresentAux(w) ||
+        isIrImperfectAux(w) ||
+        getEstarAuxTense(w) ||
+        getTerHaverAuxTense(w)
+      ) {
+        return true;
+      }
       if (w.includes('-') && !/^hena-/i.test(w)) {
         const [b, s] = w.split('-');
-        if (s && ENCLITIC_SUFFIX_TO_OBJECT[s.toLowerCase()] && idx.resolveVerb(restoreEncliticVerbBase(b, s.toLowerCase()))) {
+        if (
+          s &&
+          ENCLITIC_SUFFIX_TO_OBJECT[s.toLowerCase()] &&
+          idx.resolveVerb(restoreEncliticVerbBase(b, s.toLowerCase()))
+        ) {
           return true;
         }
       }
@@ -2081,7 +2649,6 @@ function translatePtToLc(
         const tok = subTokens[i];
         const raw = tok.text;
         const lower = raw.toLowerCase();
-        const ascii = stripDiacritics(lower);
 
         // 1. Direct normalized particles (Nia, an, Ink, Mö, Ha)
         if (tok.isParticleDirect) {
@@ -2089,7 +2656,8 @@ function translatePtToLc(
             tok.isParticleDirect === 'Nia'
               ? matchCase(tok.originalText, 'Nia')
               : tok.isParticleDirect;
-          const rules = tok.extraRules.length > 0 ? tok.extraRules : [`Partícula OCL: ${outForm}`];
+          const rules =
+            tok.extraRules.length > 0 ? tok.extraRules : [`Partícula OCL: ${outForm}`];
           rules.forEach((r) => appliedRulesSet.add(r));
           clauseOut.push(outForm);
           analyzedTokens.push({
@@ -2097,7 +2665,10 @@ function translatePtToLc(
             target: outForm,
             lcForm: outForm,
             slot: 'Partícula',
-            classe: tok.isParticleDirect === 'Nia' || tok.isParticleDirect === 'an' ? 'Negação' : 'Partícula',
+            classe:
+              tok.isParticleDirect === 'Nia' || tok.isParticleDirect === 'an'
+                ? 'Negação'
+                : 'Partícula',
             rules,
             honorificsApplied: [],
             isPlural: false,
@@ -2107,8 +2678,8 @@ function translatePtToLc(
           continue;
         }
 
-        // 2. Already-LC particles typed directly by user (an, Nia, Ink, Mö, Ha, Hena-)
-        if (['an', 'nia', 'ink', 'mö', 'ha', 'hena-'].includes(lower) || raw.startsWith('Hena-')) {
+        // 2. Already-LC particles typed directly by user
+        if (['an', 'nia', 'ink', 'mö', 'ha', 'hena'].includes(lower)) {
           const rules = [...tok.extraRules, `Partícula OCL preservada: ${raw}`];
           rules.forEach((r) => appliedRulesSet.add(r));
           clauseOut.push(raw);
@@ -2127,52 +2698,28 @@ function translatePtToLc(
           continue;
         }
 
-        // 3. Fused PT-BR comitative oblique pronouns (comigo, contigo, consigo, conosco, convosco) -> Hena-
-        const fusedCom = COMITATIVE_PRONOUN_FUSION[ascii];
-        if (fusedCom) {
-          const varied = applyVariationToLC(fusedCom.lcForm, undefined, variation);
-          const finalForm = matchCase(raw, varied.form);
-          const rules = [
-            ...tok.extraRules,
-            `Fusão comitativa oblíqua: ${raw.toLowerCase()} → ${fusedCom.lcForm}`,
-          ];
-          if (varied.ruleTag) rules.push(varied.ruleTag);
-          rules.forEach((r) => appliedRulesSet.add(r));
-          clauseOut.push(finalForm);
-          analyzedTokens.push({
-            source: tok.originalText,
-            target: finalForm,
-            lcForm: finalForm,
-            slot: seenVerb ? 'Objeto' : 'Modificador',
-            classe: 'Pronome (Comitativo)',
-            rules,
-            honorificsApplied: [],
-            isPlural: false,
-            isNature: false,
-            phonetics: analyzeWordPhonetics(finalForm),
-          });
-          continue;
-        }
-
-        // 4. Preposition "com" + oblique pronoun or noun -> Hena- fusion
-        if (lower === 'com' && subTokens[i + 1]) {
+        // 3. Company Particle (Hena-):
+        //    - Fuse ONLY with oblique pronouns (Henani, Henanti, Henanofi, Henanasi, Henasui, Henanoni, Henauri, Henanaei)
+        //    - Keep standalone `Hena` before nouns (NEVER prefix Hena- onto nouns)
+        if (lower === 'com') {
           const nextTok = subTokens[i + 1];
-          const nextAscii = stripDiacritics(nextTok.text);
+          const nextAscii = nextTok ? stripDiacritics(nextTok.text) : '';
+          const obl = nextTok ? OBLIQUE_AFTER_COM[nextAscii] : undefined;
 
-          // 4A: "com" + oblique/personal pronoun -> Hena-<pronoun>
-          const obl = OBLIQUE_AFTER_COM[nextAscii];
-          if (obl) {
-            const varied = applyVariationToLC(obl.lcForm, undefined, variation);
-            const finalForm = matchCase(raw, varied.form);
+          if (obl && nextTok) {
+            const finalForm = obl.lcForm;
+            const sourceLabel =
+              tok.originalText === nextTok.originalText
+                ? tok.originalText
+                : `${tok.originalText} ${nextTok.originalText}`;
             const rules = [
               ...tok.extraRules,
-              `Fusão comitativa oblíqua: com ${nextTok.text.toLowerCase()} → ${obl.lcForm}`,
+              `Fusão comitativa oblíqua (Hena-): ${sourceLabel.toLowerCase()} → ${finalForm}`,
             ];
-            if (varied.ruleTag) rules.push(varied.ruleTag);
             rules.forEach((r) => appliedRulesSet.add(r));
             clauseOut.push(finalForm);
             analyzedTokens.push({
-              source: `${tok.originalText} ${nextTok.originalText}`,
+              source: sourceLabel,
               target: finalForm,
               lcForm: finalForm,
               slot: seenVerb ? 'Objeto' : 'Modificador',
@@ -2187,59 +2734,38 @@ function translatePtToLc(
             continue;
           }
 
-          // 4B: "com" + [optional article] + noun -> Hena-<noun>
-          let nounIdx = i + 1;
-          let skippedArt = '';
-          if (PT_ARTICLES.has(nextTok.text.toLowerCase()) && subTokens[i + 2]) {
-            skippedArt = `${nextTok.originalText} `;
-            nounIdx = i + 2;
-          }
-          const targetNounTok = subTokens[nounIdx];
-          const nounRes = targetNounTok ? idx.resolveNoun(targetNounTok.text.split('-')[0]) : undefined;
-          if (nounRes) {
-            const varied = applyVariationToLC(nounRes.entry.lc, nounRes.entry, variation);
-            const honorificsApplied: string[] = [];
-            if (nounRes.entry.honorificoSugerido && variation !== 'coloquial') {
-              honorificsApplied.push(nounRes.entry.honorificoSugerido);
-            }
-            const suffixed = buildHonorificWord(
-              varied.form,
-              honorificsApplied,
-              nounRes.plural,
-              variation === 'coloquial',
-            );
-            const form = `Hena-${suffixed}`;
-            const rules = [
-              ...tok.extraRules,
-              ...nounRes.rules,
-              'Partícula Companhia: Hena-',
-            ];
-            if (nounRes.plural) rules.push('Plural nominal: -is');
-            if (varied.ruleTag) rules.push(varied.ruleTag);
-            rules.forEach((r) => appliedRulesSet.add(r));
-            clauseOut.push(form);
-            analyzedTokens.push({
-              source: `${tok.originalText} ${skippedArt}${targetNounTok.originalText}`,
-              target: form,
-              lcForm: form,
-              slot: seenVerb ? 'Objeto' : 'Modificador',
-              classe: 'Substantivo (Comitativo)',
-              rules,
-              honorificsApplied,
-              isPlural: nounRes.plural,
-              isNature: Boolean(nounRes.entry.natureza),
-              phonetics: analyzeWordPhonetics(form),
-            });
-            i = nounIdx;
-            continue;
-          }
+          // Standalone Hena preposition before nouns or phrases
+          const standaloneHena = 'Hena';
+          const rules = [
+            ...tok.extraRules,
+            'Preposição comitativa autônoma: Hena (sem fusão diante de substantivo)',
+          ];
+          rules.forEach((r) => appliedRulesSet.add(r));
+          clauseOut.push(standaloneHena);
+          analyzedTokens.push({
+            source: tok.originalText,
+            target: standaloneHena,
+            lcForm: standaloneHena,
+            slot: 'Partícula',
+            classe: 'Preposição',
+            rules,
+            honorificsApplied: [],
+            isPlural: false,
+            isNature: false,
+            phonetics: analyzeWordPhonetics(standaloneHena),
+          });
+          continue;
         }
 
-        // 5. Articles: Pe / Te / Ne / Ni / Un / Han & Nature Rule Ni (skip if tagged as preposition 'a')
+        // 4. Articles: Pe / Te / Ne / Ni / Un / Han & Nature Rule Ni
+        //    - Never elide non-nature articles
+        //    - Never substitute Sen for Ni on nouns in PT -> LC
         if (PT_ARTICLES.has(lower) && tok.forcedRole !== 'preposition') {
-          // Look ahead past optional Ink/Mö scale particle to inspect the governing noun
           let lookIdx = i + 1;
-          if (subTokens[lookIdx]?.isParticleDirect === 'Ink' || subTokens[lookIdx]?.isParticleDirect === 'Mö') {
+          if (
+            subTokens[lookIdx]?.isParticleDirect === 'Ink' ||
+            subTokens[lookIdx]?.isParticleDirect === 'Mö'
+          ) {
             lookIdx++;
           }
           const nextTok = subTokens[lookIdx];
@@ -2250,29 +2776,31 @@ function translatePtToLc(
           let isNature = false;
           let classeLabel = 'Artigo';
 
-          if (nextNoun?.entry.natureza) {
+          if (lower === 'um' || lower === 'uma') {
+            articleLc = 'Un';
+            articleRule = 'Artigo indefinido singular: Un';
+          } else if (lower === 'uns' || lower === 'umas') {
+            articleLc = 'Han';
+            articleRule = 'Artigo indefinido plural: Han';
+          } else if (nextNoun?.entry.natureza) {
             isNature = true;
             classeLabel = 'Marcador Neutro';
-            articleLc = variation === 'lirico' ? 'Sen' : 'Ni';
-            articleRule =
-              variation === 'lirico'
-                ? 'Regra da Natureza: Neutro Ni/Sen (Registro Lírico)'
-                : 'Regra da Natureza: Neutro Ni';
-          } else if (lower === 'o') {
-            articleLc = 'Pe';
-            articleRule = 'Artigo definido masculino singular: Pe';
-          } else if (lower === 'a') {
-            articleLc = 'Te';
-            articleRule = 'Artigo definido feminino singular: Te';
+            articleLc = 'Ni';
+            articleRule = 'Regra da Natureza: Neutro Ni';
           } else if (lower === 'os' || lower === 'as') {
             articleLc = 'Ne';
             articleRule = 'Artigo definido plural: Ne';
-          } else if (lower === 'um' || lower === 'uma') {
-            articleLc = 'Un';
-            articleRule = 'Artigo indefinido singular: Un';
           } else {
-            articleLc = 'Han';
-            articleRule = 'Artigo indefinido plural: Han';
+            const isFem = nextNoun?.entry.generoPt
+              ? nextNoun.entry.generoPt === 'f'
+              : lower === 'a';
+            if (isFem) {
+              articleLc = 'Te';
+              articleRule = 'Artigo definido feminino singular: Te';
+            } else {
+              articleLc = 'Pe';
+              articleRule = 'Artigo definido masculino singular: Pe';
+            }
           }
 
           const rules = [...tok.extraRules, articleRule];
@@ -2293,7 +2821,7 @@ function translatePtToLc(
           continue;
         }
 
-        // 6. Verbs (explicitly forced OR resolved via exact/irregular/stemmer/synonym)
+        // 5. Verbs (explicitly forced OR resolved via exact/irregular/stemmer/synonym)
         const verbHit = tokenIsLikelyVerb(tok, subTokens[i - 1], idx)
           ? idx.resolveVerb(raw, tok.forcedTense)
           : undefined;
@@ -2327,10 +2855,12 @@ function translatePtToLc(
           continue;
         }
 
-        // 7. Nouns (supports manual honorifics like "mestre-jo", diminutives -> Ink, augmentatives -> Mö, plurals, synonyms)
+        // 6. Nouns (supports manual honorifics like "mestre-jo", diminutives -> Ink, augmentatives -> Mö, plurals, synonyms)
         const [rawRoot, ...manualParts] = raw.split('-');
         const nounHit =
-          tok.forcedRole !== 'preposition' && tok.forcedRole !== 'modifier'
+          tok.forcedRole !== 'preposition' &&
+          tok.forcedRole !== 'modifier' &&
+          !tok.isCliticObject
             ? idx.resolveNoun(rawRoot)
             : undefined;
 
@@ -2420,7 +2950,7 @@ function translatePtToLc(
           continue;
         }
 
-        // 8. Adjectives & Scale Modifiers (Ink / Mö)
+        // 7. Adjectives & Scale Modifiers (Ink / Mö)
         const adjHit = tok.forcedRole !== 'preposition' ? idx.resolveAdj(raw) : undefined;
         if (adjHit) {
           if (adjHit.particle) {
@@ -2468,7 +2998,7 @@ function translatePtToLc(
           }
         }
 
-        // 9. Pronouns, Prepositions, Conjunctions, Adverbs, Particles
+        // 8. Pronouns, Prepositions, Conjunctions, Adverbs, Particles
         const otherHit = idx.resolveOther(raw);
         if (otherHit) {
           const varied = applyVariationToLC(otherHit.entry.lc, otherHit.entry, variation);
@@ -2508,9 +3038,9 @@ function translatePtToLc(
           continue;
         }
 
-        // 10. Uncodified fallback
+        // 9. Uncodified fallback
         const fallback = `[${raw}]`;
-        const rules = [...tok.extraRules, 'Termo fora do léxico JSON v1.0'];
+        const rules = [...tok.extraRules, 'Termo fora do léxico JSON'];
         rules.forEach((r) => appliedRulesSet.add(r));
         clauseOut.push(fallback);
         analyzedTokens.push({
@@ -2548,7 +3078,7 @@ function translatePtToLc(
             : `[${sub.conj}]`;
           const rules = conjHit
             ? [...conjHit.rules, 'Conectivo normativo (Conjunção)']
-            : ['Termo fora do léxico JSON v1.0'];
+            : ['Termo fora do léxico JSON'];
           rules.forEach((r) => appliedRulesSet.add(r));
           combinedOut.push(conjLc);
           analyzedTokens.push({
@@ -2626,23 +3156,40 @@ function translatePtToLc(
 // LC -> PT-BR Reverse Translator
 // ============================================================================
 
-const LC_HENA_PRONOUN_TO_PT: Record<string, string> = {
-  rena: 'comigo',
-  tula: 'contigo',
-  seru: 'com ele',
-  sera: 'com ela',
-  nomin: 'conosco',
-  tulis: 'convosco',
-  seruis: 'com eles',
-  serais: 'com elas',
+const LC_FUSED_HENA_TO_PT: Record<string, string> = {
+  henani: 'comigo',
+  henanti: 'contigo',
+  henanofi: 'com ele',
+  henanasi: 'com ela',
+  henasui: 'consigo',
+  henanoni: 'conosco',
+  henauri: 'convosco',
+  henanaei: 'com eles',
 };
 
-function detectSubjectPersonFromLc(bareToken: string, isPlural: boolean): number | null {
-  if (bareToken === 'rena') return 0; // eu (1sg)
-  if (bareToken === 'tula') return 1; // tu (2sg)
-  if (bareToken === 'seru' || bareToken === 'sera') return 2; // ele/ela (3sg)
-  if (bareToken === 'nomin') return 3; // nós (1pl)
-  if (bareToken === 'seruis' || bareToken === 'serais' || bareToken === 'tulis') return 4; // eles/elas/vocês (3pl)
+function detectSubjectPersonFromLc(
+  bareToken: string,
+  entry: LexiconEntry | undefined,
+  isPlural: boolean,
+): number | null {
+  // Real OCL subject pronouns
+  if (bareToken === 'ana') return 0; // 1sg (eu)
+  if (bareToken === 'ento') return 1; // 2sg (tu/você)
+  if (bareToken === 'anon') return 3; // 1pl (nós)
+  if (bareToken === 'nae') return 4; // 3pl (eles/elas)
+  if (bareToken === 'nof' || bareToken === 'nas') return 2; // 3sg (ele/ela)
+  if (bareToken === 'ur') return 4; // 2pl (vocês/vós)
+
+  // Dynamic resolution from loaded lexicon entry.pt
+  if (entry?.classe === 'pronome') {
+    const ptBare = stripDiacritics(entry.pt);
+    if (ptBare === 'eu') return 0;
+    if (ptBare === 'tu' || ptBare === 'voce') return 1;
+    if (ptBare === 'ele' || ptBare === 'ela') return 2;
+    if (ptBare === 'nos') return 3;
+    if (ptBare === 'voces' || ptBare === 'vos' || ptBare === 'eles' || ptBare === 'elas') return 4;
+  }
+
   if (isPlural) return 4;
   return null;
 }
@@ -2704,21 +3251,42 @@ function translateLcToPt(
       line.match(/[A-Za-zÀ-ÖØ-öø-ÿāēīōūĀĒĪŌŪ-]+|[^A-Za-zÀ-ÖØ-öø-ÿāēīōūĀĒĪŌŪ\s-]+|\s+/g) ?? [];
     const wordTokens: string[] = [];
     const outputChunks: string[] = [];
+    let isSentenceStart = true;
 
     const flushClause = () => {
       if (wordTokens.length === 0) return;
       let seenVerb = false;
       let subjectPersonIdx: number | null = null;
       const ptOut: string[] = [];
+      const clauseStartsSentence = isSentenceStart;
+
+      // Look backward skipping verbal negation `an` to resolve subject person for verb agreement
+      const resolveSubjectPersonBackward = (verbPos: number): number => {
+        if (subjectPersonIdx !== null) return subjectPersonIdx;
+        for (let b = verbPos - 1; b >= 0; b--) {
+          const prevRaw = wordTokens[b];
+          const prevLower = prevRaw.toLowerCase();
+          if (prevLower === 'an' || prevLower === 'nia') continue;
+          const prevBare = stripDiacritics(prevRaw.split('-')[0]);
+          const prevEntry = lookupLC(prevRaw.split('-')[0]);
+          if (prevEntry?.classe === 'conjuncao') break;
+          const prevPlural = /-is$/i.test(prevRaw);
+          const detected = detectSubjectPersonFromLc(prevBare, prevEntry, prevPlural);
+          if (detected !== null) return detected;
+          if (prevEntry?.classe === 'substantivo') return prevPlural ? 4 : 2;
+        }
+        return 2; // default 3sg
+      };
 
       for (let i = 0; i < wordTokens.length; i++) {
         const raw = wordTokens[i];
         const lower = raw.toLowerCase();
         const bare = stripDiacritics(raw);
+        const capHere = clauseStartsSentence && i === 0;
 
         // Standalone negation Nia
         if (lower === 'nia') {
-          const rendered = matchCase(raw, 'não');
+          const rendered = capHere ? matchCase(raw, 'não') : 'não';
           const rules = ['Negação isolada: Nia'];
           rules.forEach((r) => appliedRulesSet.add(r));
           ptOut.push(rendered);
@@ -2759,7 +3327,7 @@ function translateLcToPt(
           let isNature = false;
           if (lower === 'ni' || lower === 'sen') {
             article = fem ? (nextPlural ? 'as' : 'a') : nextPlural ? 'os' : 'o';
-            rule = 'Regra da Natureza: Neutro Ni/Sen';
+            rule = lower === 'sen' ? 'Marcador lírico/neutro: Sen' : 'Regra da Natureza: Neutro Ni';
             isNature = true;
           } else if (lower === 'pe') {
             article = 'o';
@@ -2778,7 +3346,7 @@ function translateLcToPt(
             rule = 'Artigo indefinido plural: Han';
           }
 
-          const rendered = i === 0 ? matchCase(raw, article) : article;
+          const rendered = capHere ? matchCase(raw, article) : article;
           const rules = [rule];
           rules.forEach((r) => appliedRulesSet.add(r));
           ptOut.push(rendered);
@@ -2799,7 +3367,7 @@ function translateLcToPt(
 
         // Vocative Ha
         if (lower === 'ha') {
-          const rendered = matchCase(raw, 'ó');
+          const rendered = capHere ? matchCase(raw, 'ó') : 'ó';
           const rules = ['Partícula Vocativa: Ha'];
           rules.forEach((r) => appliedRulesSet.add(r));
           ptOut.push(rendered);
@@ -2818,9 +3386,9 @@ function translateLcToPt(
           continue;
         }
 
-        // Verbal negation an (preserves subject person agreement for the following verb!)
+        // Verbal negation an (preserves subject person agreement for the following verb)
         if (lower === 'an') {
-          const rendered = matchCase(raw, 'não');
+          const rendered = capHere ? matchCase(raw, 'não') : 'não';
           const rules = ['Partícula de Negação verbal: an'];
           rules.forEach((r) => appliedRulesSet.add(r));
           ptOut.push(rendered);
@@ -2842,8 +3410,10 @@ function translateLcToPt(
         // Analytical scale particles Ink / Mö
         if (lower === 'ink' || lower === 'mö') {
           const baseRendered = lower === 'ink' ? 'pequeno' : 'grande';
-          const rendered = i === 0 ? matchCase(raw, baseRendered) : baseRendered;
-          const rules = [lower === 'ink' ? 'Partícula Diminutiva: Ink' : 'Partícula Aumentativa: Mö'];
+          const rendered = capHere ? matchCase(raw, baseRendered) : baseRendered;
+          const rules = [
+            lower === 'ink' ? 'Partícula Diminutiva: Ink' : 'Partícula Aumentativa: Mö',
+          ];
           rules.forEach((r) => appliedRulesSet.add(r));
           ptOut.push(rendered);
           analyzedTokens.push({
@@ -2861,37 +3431,52 @@ function translateLcToPt(
           continue;
         }
 
-        // Prefixal company particle Hena- (including oblique pronoun fusion!)
-        let hasHena = false;
-        let working = raw;
-        if (/^hena-/i.test(working)) {
-          hasHena = true;
-          working = working.slice(5);
-          const fusedPt = LC_HENA_PRONOUN_TO_PT[stripDiacritics(working)];
-          if (fusedPt) {
-            const rendered = i === 0 ? matchCase(raw, fusedPt) : fusedPt;
-            const rules = ['Fusão comitativa oblíqua: Hena-'];
-            rules.forEach((r) => appliedRulesSet.add(r));
-            ptOut.push(rendered);
-            analyzedTokens.push({
-              source: raw,
-              target: rendered,
-              lcForm: raw,
-              slot: seenVerb ? 'Objeto' : 'Modificador',
-              classe: 'Pronome (Comitativo)',
-              rules,
-              honorificsApplied: [],
-              isPlural: false,
-              isNature: false,
-              phonetics: analyzeWordPhonetics(raw),
-            });
-            continue;
-          }
+        // Fused Hena- oblique pronouns (Henani, Henanti, Henanofi, Henanasi, Henasui, Henanoni, Henauri, Henanaei)
+        const fusedHenaPt = LC_FUSED_HENA_TO_PT[bare];
+        if (fusedHenaPt) {
+          const rendered = capHere ? matchCase(raw, fusedHenaPt) : fusedHenaPt;
+          const rules = [`Fusão comitativa oblíqua (Hena-): ${raw} → ${fusedHenaPt}`];
+          rules.forEach((r) => appliedRulesSet.add(r));
+          ptOut.push(rendered);
+          analyzedTokens.push({
+            source: raw,
+            target: rendered,
+            lcForm: raw,
+            slot: seenVerb ? 'Objeto' : 'Modificador',
+            classe: 'Pronome (Comitativo)',
+            rules,
+            honorificsApplied: [],
+            isPlural: false,
+            isNature: false,
+            phonetics: analyzeWordPhonetics(raw),
+          });
+          continue;
+        }
+
+        // Standalone Hena preposition
+        if (lower === 'hena') {
+          const rendered = capHere ? matchCase(raw, 'com') : 'com';
+          const rules = ['Preposição comitativa autônoma: Hena'];
+          rules.forEach((r) => appliedRulesSet.add(r));
+          ptOut.push(rendered);
+          analyzedTokens.push({
+            source: raw,
+            target: rendered,
+            lcForm: raw,
+            slot: 'Partícula',
+            classe: 'Preposição',
+            rules,
+            honorificsApplied: [],
+            isPlural: false,
+            isNature: false,
+            phonetics: analyzeWordPhonetics(raw),
+          });
+          continue;
         }
 
         // Parse hyphenated honorifics + plural -is
-        const parts = working.split('-').filter(Boolean);
-        const rootCandidate = parts[0] ?? working;
+        const parts = raw.split('-').filter(Boolean);
+        const rootCandidate = parts[0] ?? raw;
         const honorificsApplied: string[] = [];
         let isPlural = false;
 
@@ -2904,7 +3489,7 @@ function translateLcToPt(
           }
         }
 
-        // Decode verb tense suffixes (-em Past with optional final -a restoration, -ra Future, legacy -on Future)
+        // Decode verb tense suffixes: ONLY -em (Past, checking stem and stem + "a") and -ra (Future)
         let detectedTense: VerbTense | null = null;
         let entry = lookupLC(rootCandidate);
 
@@ -2922,14 +3507,6 @@ function translateLcToPt(
         }
 
         if (!entry && rootCandidate.length > 3 && /ra$/i.test(rootCandidate)) {
-          const tryVerb = lookupLC(rootCandidate.slice(0, -2));
-          if (tryVerb?.classe === 'verbo') {
-            entry = tryVerb;
-            detectedTense = 'fut';
-          }
-        }
-
-        if (!entry && rootCandidate.length > 3 && /on$/i.test(rootCandidate)) {
           const tryVerb = lookupLC(rootCandidate.slice(0, -2));
           if (tryVerb?.classe === 'verbo') {
             entry = tryVerb;
@@ -2955,7 +3532,7 @@ function translateLcToPt(
             seenVerb = true;
             slot = 'Verbo';
             const tense = detectedTense ?? 'pres';
-            const personIdx = subjectPersonIdx ?? 2;
+            const personIdx = resolveSubjectPersonBackward(i);
             targetWord = entry.ptFormas?.[tense]?.[personIdx] ?? entry.pt;
             rules.push(
               tense === 'pass'
@@ -2965,7 +3542,7 @@ function translateLcToPt(
                   : 'Tempo: Presente absoluto',
             );
             rules.push('Desambiguação SVO (Verbo)');
-            if (i > 0 && wordTokens[i - 1].toLowerCase() === 'an' && subjectPersonIdx !== null) {
+            if (i > 0 && wordTokens[i - 1].toLowerCase() === 'an') {
               rules.push('Concordância verbal preservada com sujeito anterior à negação an');
             }
           } else if (entry.classe === 'substantivo') {
@@ -2974,7 +3551,7 @@ function translateLcToPt(
             }
             targetWord = isPlural && entry.ptPl ? entry.ptPl : entry.pt;
             rules.push(`Desambiguação SVO (${slot})`);
-            if (entry.natureza) rules.push('Regra da Natureza: Neutro Ni/Sen');
+            if (entry.natureza) rules.push('Regra da Natureza: Neutro Ni');
             if (honorificsApplied.length > 0) {
               const nuance = honorificsApplied
                 .map((h) => honorificLabels.get(h) ?? h)
@@ -2987,26 +3564,20 @@ function translateLcToPt(
             rules.push('Adjetivo invariável em LC');
           } else if (entry.classe === 'pronome') {
             if (!seenVerb) {
-              const detected = detectSubjectPersonFromLc(bare, isPlural);
+              const detected = detectSubjectPersonFromLc(bare, entry, isPlural);
               if (detected !== null) subjectPersonIdx = detected;
             }
             rules.push(`Desambiguação SVO (${slot})`);
           } else {
             slot = 'Modificador';
             rules.push(`Conectivo normativo (${formatClassePt(entry.classe)})`);
-            // Reset clause subject after coordinating conjunctions
             if (entry.classe === 'conjuncao') {
               seenVerb = false;
               subjectPersonIdx = null;
             }
           }
 
-          if (hasHena) {
-            targetWord = `com ${targetWord}`;
-            rules.push('Partícula Companhia: Hena-');
-          }
-
-          const rendered = hasHena && i > 0 ? targetWord : matchCase(raw, targetWord);
+          const rendered = capHere ? matchCase(raw, targetWord) : targetWord;
           rules.forEach((r) => appliedRulesSet.add(r));
           ptOut.push(rendered);
           analyzedTokens.push({
@@ -3046,6 +3617,7 @@ function translateLcToPt(
 
       outputChunks.push(ptOut.join(' '));
       wordTokens.length = 0;
+      isSentenceStart = false;
     };
 
     for (const seg of segments) {
@@ -3062,6 +3634,9 @@ function translateLcToPt(
       } else {
         flushClause();
         outputChunks.push(seg);
+        if (/[.!?]/.test(seg)) {
+          isSentenceStart = true;
+        }
       }
     }
     flushClause();

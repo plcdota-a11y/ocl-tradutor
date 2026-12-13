@@ -43,29 +43,29 @@ const DIACRITIC_RULES = [
     nome: 'Mácron',
     formas: 'ā · ē · ī · ō · ū',
     valor: 'Alongamento vocálico sustentado',
-    uso: 'Preserva o ritmo métrico lírico em radicais solenes e na maioria das raízes nominais da Norma v1.0.',
-    exemplo: 'sōlva (estrela), gēra (mar)',
+    uso: 'Preserva o ritmo métrico lírico em radicais solenes e vogais longas da Norma v1.0.',
+    exemplo: 'ā, ē, ī, ō, ū (cadência sustentada)',
   },
   {
     nome: 'Trema',
     formas: 'ä · ë · ï · ö · ü',
     valor: 'Hiato obrigatório e abertura limpa',
     uso: 'Impede a ditongação entre vogais contíguas e distingue partículas aumentativas como Mö.',
-    exemplo: 'Mö (aumentativo), hëna (companhia)',
+    exemplo: 'Mö (aumentativo), ä / ë / ö (hiato)',
   },
   {
     nome: 'Grave',
     formas: 'à · è · ì · ò · ù',
     valor: 'Cadência descendente em cláusulas solenes',
     uso: 'Indica contorno prosódico grave em preposições, marcadores de pausa e fórmulas arcaicas.',
-    exemplo: 'vèla (verso arcaico), sèra (crepúsculo)',
+    exemplo: 'à, è, ò (inflexão tonal secundária)',
   },
   {
     nome: 'Agudo',
     formas: 'á · é · í · ó · ú',
     valor: 'Acento tônico explícito prioritário',
     uso: 'Sobrepõe a tonicidade padrão quando uma sílaba específica deve receber ênfase absoluta.',
-    exemplo: 'kárnen (carneniano), sálva (saudação)',
+    exemplo: 'kárnen (acento tônico explícito)',
   },
 ];
 
@@ -209,7 +209,7 @@ export function QuickReference({
                     <Scale className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
-                    SVO · Ni/Sen · Tonicidade
+                    SVO · Ni · Tonicidade
                   </span>
                 </div>
                 <h2 className="mt-4 font-serif text-xl font-bold text-[#0F172A] dark:text-white">
@@ -308,7 +308,7 @@ export function QuickReference({
                 }`}
               >
                 <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Natureza (Ni/Sen)</span>
+                <span>Natureza (Ni)</span>
               </button>
             </div>
           </div>
@@ -372,7 +372,7 @@ export function QuickReference({
                             </span>
                             {entry.natureza && (
                               <span className="rounded-sm border border-[#B48A3E]/40 bg-[#B48A3E]/12 px-2 py-0.5 font-mono text-[11px] font-medium text-[#7C5A1E] dark:text-[#E2C07D]">
-                                Neutro Ni/Sen
+                                Neutro Ni
                               </span>
                             )}
                           </div>
@@ -552,16 +552,16 @@ export function QuickReference({
               </p>
               <div className="mt-3 flex flex-wrap gap-2 font-mono text-xs">
                 <span className="rounded-sm bg-[#F8F9FA] px-2.5 py-1 border border-[#E2E8F0] dark:border-[#334155] dark:bg-[#0B1120]">
-                  <strong className="text-[#B48A3E]">SŌL</strong>·va
+                  <strong className="text-[#B48A3E]">PĒ</strong>·tra
                 </span>
                 <span className="rounded-sm bg-[#F8F9FA] px-2.5 py-1 border border-[#E2E8F0] dark:border-[#334155] dark:bg-[#0B1120]">
-                  <strong className="text-[#B48A3E]">TRĒ</strong>·vi·sem
+                  <strong className="text-[#B48A3E]">TRĀ</strong>·na
                 </span>
                 <span className="rounded-sm bg-[#F8F9FA] px-2.5 py-1 border border-[#E2E8F0] dark:border-[#334155] dark:bg-[#0B1120]">
-                  <strong className="text-[#B48A3E]">GĒ</strong>·ra
+                  <strong className="text-[#B48A3E]">GE</strong>·la
                 </span>
                 <span className="rounded-sm bg-[#F8F9FA] px-2.5 py-1 border border-[#E2E8F0] dark:border-[#334155] dark:bg-[#0B1120]">
-                  <strong className="text-[#B48A3E]">PĀ</strong>·ren
+                  <strong className="text-[#B48A3E]">QĒ</strong>·ra
                 </span>
               </div>
             </div>
